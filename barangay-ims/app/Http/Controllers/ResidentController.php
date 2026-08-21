@@ -16,7 +16,7 @@ class ResidentController extends Controller
         $query = Resident::query();
 
         if ($request->filled('search')) {
-            $search = $request->search;
+            $search = $request->input('search');
             $query->where(function ($q) use ($search) {
                 $q->where('first_name', 'like', "%{$search}%")
                   ->orWhere('last_name', 'like', "%{$search}%")
@@ -26,15 +26,15 @@ class ResidentController extends Controller
         }
 
         if ($request->filled('purok')) {
-            $query->where('purok', $request->purok);
+            $query->where('purok', $request->input('purok'));
         }
 
         if ($request->filled('gender')) {
-            $query->where('gender', $request->gender);
+            $query->where('gender', $request->input('gender'));
         }
 
         if ($request->filled('civil_status')) {
-            $query->where('civil_status', $request->civil_status);
+            $query->where('civil_status', $request->input('civil_status'));
         }
 
         if ($request->filled('senior')) {
@@ -50,7 +50,7 @@ class ResidentController extends Controller
         }
 
         if ($request->filled('household_id')) {
-            $query->where('household_id', $request->household_id);
+            $query->where('household_id', $request->input('household_id'));
         }
 
         $residents = $query->with('household')->latest()->paginate(15)->withQueryString();
@@ -93,7 +93,16 @@ class ResidentController extends Controller
             'is_household_head' => 'boolean',
         ]);
 
+        $validated = $this->normalizeBooleanFields($request, $validated);
+
         $validated['created_by'] = Auth::id();
+
+        if ($this->householdAlreadyHasHead($validated)) {
+            return back()->withInput()->withErrors([
+                'is_household_head' => 'This household already has a household head.',
+            ]);
+        }
+
         $resident = Resident::create($validated);
 
         $this->logAudit('created', Resident::class, "Created resident {$resident->full_name}", $resident->id);
@@ -146,6 +155,14 @@ class ResidentController extends Controller
             'is_household_head' => 'boolean',
         ]);
 
+        $validated = $this->normalizeBooleanFields($request, $validated);
+
+        if ($this->householdAlreadyHasHead($validated, $resident->id)) {
+            return back()->withInput()->withErrors([
+                'is_household_head' => 'This household already has a household head.',
+            ]);
+        }
+
         $resident->update($validated);
 
         $this->logAudit('updated', Resident::class, "Updated resident {$resident->full_name}", $resident->id);
@@ -161,5 +178,26 @@ class ResidentController extends Controller
         $this->logAudit('deleted', Resident::class, "Deleted resident {$name}", $resident->id);
 
         return redirect()->route('residents.index')->with('success', 'Resident deleted successfully.');
+    }
+
+    private function householdAlreadyHasHead(array $validated, ?int $exceptId = null): bool
+    {
+        if (!($validated['is_household_head'] ?? false) || empty($validated['household_id'])) {
+            return false;
+        }
+
+        return Resident::where('household_id', $validated['household_id'])
+            ->where('is_household_head', true)
+            ->when($exceptId, fn ($query) => $query->where('id', '<>', $exceptId))
+            ->exists();
+    }
+
+    private function normalizeBooleanFields(Request $request, array $validated): array
+    {
+        foreach (['is_voter', 'is_pwd', 'is_senior', 'is_4ps', 'is_household_head'] as $field) {
+            $validated[$field] = $request->boolean($field);
+        }
+
+        return $validated;
     }
 }
