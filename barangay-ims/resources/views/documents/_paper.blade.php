@@ -1,7 +1,7 @@
 <article class="document-paper">
     <header class="document-header">
         @if(data_get($rendered, 'options.show_logo') && $rendered['logo_path'])
-            <img class="document-logo" src="{{ asset('storage/'.$rendered['logo_path']) }}" alt="Configured barangay logo">
+            <img class="document-logo" src="{{ ($isPdf ?? false) ? Storage::disk('public')->path($rendered['logo_path']) : asset('storage/'.$rendered['logo_path']) }}" alt="Configured barangay logo">
         @endif
         @foreach(['header_line_1','header_line_2','header_line_3','office_name'] as $line)
             @if($rendered[$line])<div>{!! $rendered[$line] !!}</div>@endif
@@ -9,7 +9,7 @@
     </header>
     <h1>{!! $rendered['title'] !!}</h1>
     @if(data_get($rendered, 'options.show_resident_photo') && $rendered['resident_photo_path'])
-        <img class="resident-photo" src="{{ asset('storage/'.$rendered['resident_photo_path']) }}" alt="Resident photo">
+        <img class="resident-photo" src="{{ ($isPdf ?? false) ? Storage::disk('public')->path($rendered['resident_photo_path']) : asset('storage/'.$rendered['resident_photo_path']) }}" alt="Resident photo">
     @endif
     @if($rendered['opening_phrase'])<p class="opening">{!! nl2br($rendered['opening_phrase']) !!}</p>@endif
     <div class="document-body">{!! nl2br($rendered['body']) !!}</div>

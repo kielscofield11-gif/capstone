@@ -45,7 +45,7 @@ class ReportController extends Controller
             $query->whereDate('birth_date', '>', now()->subYears((int) $filters['age_to'] + 1));
         }
 
-        $residents = $query->with('household')->limit(5000)->get();
+        $residents = $query->with('household')->get();
         $totalCount = $residents->count();
 
         $genderBreakdown = [
@@ -98,7 +98,7 @@ class ReportController extends Controller
             $query->whereDate('incident_date', '<=', $filters['date_to']);
         }
 
-        $blotters = $query->limit(5000)->get();
+        $blotters = $query->get();
         $totalCount = $blotters->count();
 
         $statusBreakdown = $blotters->groupBy('status')->map->count();
@@ -143,7 +143,7 @@ class ReportController extends Controller
             $query->whereDate('created_at', '<=', $filters['date_to']);
         }
 
-        $documents = $query->limit(5000)->get();
+        $documents = $query->get();
         $totalCount = $documents->count();
         $totalFees = $documents->sum('fee_amount');
 

@@ -96,7 +96,7 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         @foreach($purokBreakdown as $purok => $count)
             <div class="flex items-center justify-between bg-gray-50 rounded-lg px-4 py-2.5">
-                <span class="text-sm text-gray-700">{{ $purok ?? 'Unassigned' }}</span>
+                <span class="text-sm text-gray-700">{{ filled($purok) ? $purok : 'Unassigned' }}</span>
                 <span class="font-semibold text-gray-900">{{ $count }}</span>
             </div>
         @endforeach

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DocumentRequest;
 use App\Models\DocumentTemplate;
 use App\Models\DocumentType;
 use App\Services\DocumentTemplateRenderer;
@@ -82,7 +83,24 @@ class DocumentTemplateController extends Controller
         }
 
         if ($oldLogo && $oldLogo !== $documentTemplate->logo_path) {
-            Storage::disk('public')->delete($oldLogo);
+            // Released documents render from their immutable issued snapshot,
+            // which still points at the old file. Keep the file while a
+            // snapshot or another template references it so issued documents
+            // and sibling templates do not lose their logo.
+            $referencedBySnapshot = DocumentRequest::query()
+                ->where('status', 'released')
+                ->whereNotNull('issued_document_snapshot')
+                ->where('issued_document_snapshot->logo_path', $oldLogo)
+                ->exists();
+
+            $referencedByAnotherTemplate = DocumentTemplate::query()
+                ->where('logo_path', $oldLogo)
+                ->whereKeyNot($documentTemplate->getKey())
+                ->exists();
+
+            if (! $referencedBySnapshot && ! $referencedByAnotherTemplate) {
+                Storage::disk('public')->delete($oldLogo);
+            }
         }
         $this->auditUpdated($documentTemplate, $before, "Updated document template {$documentTemplate->name}", $documentTemplate->is_active ? 'updated' : 'deactivated');
 

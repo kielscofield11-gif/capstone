@@ -1,6 +1,6 @@
-@props(['route' => '', 'searchPlaceholder' => 'Search...', 'searchName' => 'search', 'filters' => []])
+@props(['route' => '', 'searchPlaceholder' => 'Search...', 'searchName' => 'search', 'filters' => [], 'extraFilters' => []])
 @php
-$hasActiveFilters = collect($filters)->contains(function($f) { return request($f['name'] ?? ''); }) || request('search');
+$hasActiveFilters = collect($filters)->contains(function($f) { return request($f['name'] ?? ''); }) || request('search') || collect($extraFilters)->contains(fn ($label, $name) => request($name));
 @endphp
 
 <form method="GET" id="filter-form" role="search" aria-label="List filters" class="flex flex-wrap gap-2 items-end">
@@ -56,6 +56,15 @@ $hasActiveFilters = collect($filters)->contains(function($f) { return request($f
             @php $withoutFilter = collect(request()->query())->except([$fName, 'page'])->toArray(); @endphp
             <span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-gray-50 text-gray-600 border border-gray-200">
                 {{ $filter['placeholder'] ?? $fName }}: {{ request($fName) }}
+                <a href="{{ url()->current() . (count($withoutFilter) ? '?' . http_build_query($withoutFilter) : '') }}" class="hover:text-gray-800">&times;</a>
+            </span>
+        @endif
+    @endforeach
+    @foreach($extraFilters as $fName => $label)
+        @if(request($fName))
+            @php $withoutFilter = collect(request()->query())->except([$fName, 'page'])->toArray(); @endphp
+            <span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-gray-50 text-gray-600 border border-gray-200">
+                {{ $label }}
                 <a href="{{ url()->current() . (count($withoutFilter) ? '?' . http_build_query($withoutFilter) : '') }}" class="hover:text-gray-800">&times;</a>
             </span>
         @endif

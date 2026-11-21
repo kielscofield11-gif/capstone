@@ -54,6 +54,8 @@
             </div>
             @if($household->residents->where('is_household_head', true)->count() > 1)
             <div class="mx-5 mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">Multiple residents are marked as household heads. No head was changed automatically.</div>
+            @elseif($household->residents->isNotEmpty() && $household->residents->where('is_household_head', true)->isEmpty())
+            <div class="mx-5 mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">No resident is marked as the household head.</div>
             @endif
             <div class="responsive-table" tabindex="0" role="region" aria-label="Household members table">
                 <table class="w-full text-sm">

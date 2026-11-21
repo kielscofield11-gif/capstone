@@ -21,6 +21,7 @@ class DocumentController extends Controller
         $this->authorize('viewAny', DocumentRequest::class);
 
         $request->validate([
+            'search' => 'nullable|string|max:255',
             'status' => 'nullable|in:pending,approved,released,cancelled',
             'document_type_id' => 'nullable|integer|exists:document_types,id',
             'date_from' => 'nullable|date',
@@ -145,7 +146,9 @@ class DocumentController extends Controller
             'fee_amount' => 'nullable|numeric|min:0|max:9999999.99|decimal:0,2',
         ]);
 
-        $validated['fee_amount'] = $validated['fee_amount'] ?? $document->fee_amount;
+        if (array_key_exists('fee_amount', $validated) && $validated['fee_amount'] === null) {
+            $validated['fee_amount'] = 0;
+        }
 
         $before = $this->auditSnapshot($document);
         $document->update($validated);

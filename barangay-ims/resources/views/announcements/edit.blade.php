@@ -14,11 +14,11 @@
 
         @if(($announcement->isDraft() || $announcement->isArchived()) && auth()->user()->can('publish', $announcement))
         <div class="flex items-start gap-3 p-4 rounded-lg bg-gray-50 border border-gray-200">
-            <input type="checkbox" name="action_publish" value="1" {{ old('action_publish') ? 'checked' : '' }}
+            <input type="checkbox" name="action_publish" id="action_publish" value="1" {{ old('action_publish') ? 'checked' : '' }}
                 class="mt-0.5 w-4 h-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500">
             <div>
                 <label for="action_publish" class="text-sm font-medium text-gray-700">Publish immediately</label>
-                <p class="text-xs text-gray-500">Unchecked announcements stay as drafts.</p>
+                <p class="text-xs text-gray-500">{{ $announcement->isArchived() ? 'Unchecked announcements stay archived.' : 'Unchecked announcements stay as drafts.' }}</p>
             </div>
         </div>
         @endif

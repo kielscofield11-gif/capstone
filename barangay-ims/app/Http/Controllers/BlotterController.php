@@ -19,6 +19,7 @@ class BlotterController extends Controller
         $this->authorize('viewAny', Blotter::class);
 
         $request->validate([
+            'search' => 'nullable|string|max:255',
             'status' => 'nullable|in:pending,hearing,resolved,dismissed',
             'date_from' => 'nullable|date',
             'date_to' => 'nullable|date|after_or_equal:date_from',

@@ -11,7 +11,7 @@
                 ['name' => 'purok', 'placeholder' => 'All Puroks', 'options' => $puroks->count() ? array_combine($puroks->toArray(), $puroks->toArray()) : []],
                 ['name' => 'gender', 'placeholder' => 'All Genders', 'options' => ['male' => 'Male', 'female' => 'Female', 'other' => 'Other']],
                 ['name' => 'civil_status', 'placeholder' => 'All Status', 'options' => ['single' => 'Single', 'married' => 'Married', 'widowed' => 'Widowed', 'separated' => 'Separated']],
-            ]" />
+            ]" :extra-filters="['senior' => 'Senior', 'pwd' => 'PWD', 'voter' => 'Voter']" />
             <script>
                 document.addEventListener('change', function(e) {
                     if (e.target.matches('.filter-pill input[type="checkbox"]')) {

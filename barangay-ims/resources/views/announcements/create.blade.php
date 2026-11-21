@@ -13,7 +13,7 @@
 
         @if(auth()->user()->hasAnyRole(\App\Models\User::CORE_EDITORS))
         <div class="flex items-start gap-3 p-4 rounded-lg bg-gray-50 border border-gray-200">
-            <input type="checkbox" name="action_publish" value="1" {{ old('action_publish') ? 'checked' : '' }}
+            <input type="checkbox" name="action_publish" id="action_publish" value="1" {{ old('action_publish') ? 'checked' : '' }}
                 class="mt-0.5 w-4 h-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500">
             <div>
                 <label for="action_publish" class="text-sm font-medium text-gray-700">Publish immediately</label>

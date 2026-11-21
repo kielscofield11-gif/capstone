@@ -15,6 +15,7 @@ class HouseholdController extends Controller
         $this->authorize('viewAny', Household::class);
 
         $request->validate([
+            'search' => 'nullable|string|max:255',
             'purok' => 'nullable|string|max:100',
         ]);
 

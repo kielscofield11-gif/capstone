@@ -15,6 +15,9 @@ class ResidentController extends Controller
     public function index(Request $request)
     {
         $this->authorize('viewAny', Resident::class);
+        $request->validate([
+            'search' => 'nullable|string|max:255',
+        ]);
         $query = Resident::query();
 
         if ($request->filled('search')) {

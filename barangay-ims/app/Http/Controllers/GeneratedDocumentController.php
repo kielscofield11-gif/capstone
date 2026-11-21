@@ -12,14 +12,16 @@ class GeneratedDocumentController extends Controller
     {
         $this->authorize('render', $document);
         $rendered = $renderer->render($document);
-        return view('documents.generated', compact('document', 'rendered'));
+        $isPdf = false;
+        return view('documents.generated', compact('document', 'rendered', 'isPdf'));
     }
 
     public function pdf(DocumentRequest $document, DocumentTemplateRenderer $renderer)
     {
         $this->authorize('render', $document);
         $rendered = $renderer->render($document);
-        return Pdf::loadView('documents.generated-pdf', compact('document', 'rendered'))
+        $isPdf = true;
+        return Pdf::loadView('documents.generated-pdf', compact('document', 'rendered', 'isPdf'))
             ->setPaper('a4', 'portrait')->download("{$document->control_number}.pdf");
     }
 }

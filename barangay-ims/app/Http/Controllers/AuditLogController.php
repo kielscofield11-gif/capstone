@@ -13,6 +13,7 @@ class AuditLogController extends Controller
     {
         Gate::authorize('view-audit-logs');
         $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
             'user_id' => ['nullable', 'integer', 'exists:users,id'],
             'action' => ['nullable', 'string', 'max:100'],
             'model_type' => ['nullable', 'string', 'max:255'],

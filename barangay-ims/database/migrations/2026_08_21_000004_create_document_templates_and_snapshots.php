@@ -56,7 +56,7 @@ return new class extends Migration
             'header_line_3' => 'Municipality/City of {{municipality}}',
             'office_name' => 'BARANGAY {{barangay_name}} - OFFICE OF THE PUNONG BARANGAY',
             'opening_phrase' => 'TO WHOM IT MAY CONCERN:',
-            'body' => 'This is to certify that {{resident_name}}, {{age}} years old, {{civil_status}}, and a resident of {{address}}, is a bona fide resident of Barangay {{barangay_name}}.\n\nThis certification is issued upon the request of the above-named person for {{purpose}} and for whatever lawful purpose it may serve.',
+            'body' => "This is to certify that {{resident_name}}, {{age}} years old, {{civil_status}}, and a resident of {{address}}, is a bona fide resident of Barangay {{barangay_name}}.\n\nThis certification is issued upon the request of the above-named person for {{purpose}} and for whatever lawful purpose it may serve.",
             'closing_text' => 'Issued this {{issue_date}} at Barangay {{barangay_name}}, {{municipality}}, {{province}}.',
             'signatory_position' => 'Punong Barangay',
             'footer_text' => null,
