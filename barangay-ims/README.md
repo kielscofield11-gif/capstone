@@ -26,7 +26,7 @@ php artisan storage:link
 php artisan serve
 ```
 
-The seed passwords are read from `SEED_ADMIN_PASSWORD`, `SEED_SECRETARY_PASSWORD`, and `SEED_KAGAWAD_PASSWORD` in `.env`. Change them before seeding any shared or production environment. If they are omitted, Laravel generates random passwords for the seeded users.
+The seeder creates two role accounts: `secretary@barangay.gov` and `captain@barangay.gov`. Their passwords are read from `SEED_SECRETARY_PASSWORD` and `SEED_CAPTAIN_PASSWORD` in `.env`. Change them before seeding any shared or production environment. If they are omitted, Laravel generates random passwords for the seeded users.
 
 ## Testing
 

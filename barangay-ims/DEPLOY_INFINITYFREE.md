@@ -169,11 +169,8 @@ MAIL_FROM_ADDRESS="no-reply@<subdomain>.infinityfreeapp.com"
 PUBLIC_DISK_IN_WEBROOT=true
 
 # One-time passwords for the initial accounts. Remove them after seeding.
-SEED_ADMIN_PASSWORD="<strong-admin-password>"
 SEED_SECRETARY_PASSWORD="<strong-secretary-password>"
 SEED_CAPTAIN_PASSWORD="<strong-captain-password>"
-SEED_KAGAWAD_PASSWORD="<strong-kagawad-password>"
-SEED_STAFF_PASSWORD="<strong-staff-password>"
 SEED_MOCK_DATA=false
 ALLOW_MOCK_DATA_SEEDING=false
 
@@ -201,12 +198,11 @@ There is no CLI, so use the temporary setup runner:
    You should see plain-text output ending with `Running migrations (migrate --force)...`
    followed by the list of applied migrations.
 3. **First deployment only:** reload with `&seed=1` appended to create the
-   initial accounts (`admin@barangay.gov`, `secretary@barangay.gov`,
-   `captain@barangay.gov`, `kagawad@barangay.gov`, `staff@barangay.gov`) with
+   initial accounts (`secretary@barangay.gov`, `captain@barangay.gov`) with
    the `SEED_*` passwords.
 4. **Delete `htdocs/setup.php now.** Anyone with the URL can re-run the seeder
    and reset every account password.
-5. Remove the five `SEED_*_PASSWORD` lines from `.env` (keep
+5. Remove the `SEED_*_PASSWORD` lines from `.env` (keep
    `SEED_MOCK_DATA=false`).
 
 > If the request times out (free plans cap execution time), reload the page:
@@ -243,7 +239,7 @@ if it fails, set `htdocs/storage` to `755` or `775`.
    A successful response (HTTP 200 with `{"status":"ok"}`-style output) means
    the framework booted, `.env` and paths are correct.
 
-Then log in at `/login` with `admin@barangay.gov` and the seeded password.
+Then log in at `/login` with `secretary@barangay.gov` or `captain@barangay.gov` and the seeded password.
 
 ## 9. Scheduler (reminders) via external cron
 

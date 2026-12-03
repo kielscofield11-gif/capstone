@@ -22,7 +22,7 @@ class MockDataSeeder extends Seeder
         $this->guardSchema();
 
         DB::transaction(function () {
-            $creator = User::where('role', User::ROLE_ADMIN)->where('is_active', true)->first()
+            $creator = User::where('role', User::ROLE_SECRETARY)->where('is_active', true)->first()
                 ?? User::where('is_active', true)->firstOrFail();
 
             $template = DocumentTemplate::updateOrCreate(['name' => 'Mock Demonstration Template'], [

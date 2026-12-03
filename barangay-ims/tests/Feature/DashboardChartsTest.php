@@ -66,10 +66,10 @@ class DashboardChartsTest extends TestCase
 
     public function test_dashboard_exposes_working_breakdowns(): void
     {
-        $admin = $this->activeUser('admin');
+        $secretary = $this->activeUser('secretary');
         $this->resident('Ana', 'female', 'Purok 1');
 
-        $response = $this->actingAs($admin)->get('/dashboard')->assertOk();
+        $response = $this->actingAs($secretary)->get('/dashboard')->assertOk();
 
         $this->assertSame(1, (int) ($response->viewData('genderDistribution')['female'] ?? 0));
         $this->assertSame('Purok 1', (string) ($response->viewData('residentByPurok')->first()->purok ?? ''));

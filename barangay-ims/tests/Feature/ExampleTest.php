@@ -31,11 +31,9 @@ class ExampleTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertDatabaseHas('users', ['email' => 'admin@barangay.gov', 'role' => 'admin', 'is_active' => true]);
-        $this->assertDatabaseHas('users', ['email' => 'secretary@barangay.gov', 'role' => 'secretary']);
+        $this->assertDatabaseHas('users', ['email' => 'secretary@barangay.gov', 'role' => 'secretary', 'is_active' => true]);
         $this->assertDatabaseHas('users', ['email' => 'captain@barangay.gov', 'role' => 'captain']);
-        $this->assertDatabaseHas('users', ['email' => 'kagawad@barangay.gov', 'role' => 'kagawad']);
-        $this->assertDatabaseHas('users', ['email' => 'staff@barangay.gov', 'role' => 'staff']);
+        $this->assertDatabaseCount('users', 2);
     }
 
     public function test_database_seeder_can_be_run_more_than_once(): void
@@ -43,7 +41,7 @@ class ExampleTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertDatabaseCount('users', 5);
+        $this->assertDatabaseCount('users', 2);
         $this->assertDatabaseCount('document_types', 7);
     }
 
@@ -169,17 +167,17 @@ class ExampleTest extends TestCase
         ]);
     }
 
-    public function test_self_registered_staff_is_inactive(): void
+    public function test_self_registered_account_is_inactive(): void
     {
         $response = $this->post('/register', [
-            'name' => 'New Staff',
-            'email' => 'staff@example.com',
+            'name' => 'New Account',
+            'email' => 'captain@example.com',
             'password' => 'ValidPass1!',
             'password_confirmation' => 'ValidPass1!',
         ]);
 
         $response->assertRedirect('/login');
-        $this->assertDatabaseHas('users', ['email' => 'staff@example.com', 'role' => 'staff', 'is_active' => false]);
+        $this->assertDatabaseHas('users', ['email' => 'captain@example.com', 'role' => 'captain', 'is_active' => false]);
         $this->assertGuest();
     }
 
@@ -189,7 +187,7 @@ class ExampleTest extends TestCase
             'name' => 'Inactive User',
             'email' => 'inactive@example.com',
             'password' => bcrypt('password123'),
-            'role' => 'staff',
+            'role' => 'captain',
             'is_active' => false,
         ]);
 
@@ -204,10 +202,10 @@ class ExampleTest extends TestCase
     public function test_authenticated_user_can_open_dashboard(): void
     {
         $user = User::create([
-            'name' => 'Admin',
-            'email' => 'admin@example.com',
+            'name' => 'Secretary',
+            'email' => 'secretary@example.com',
             'password' => bcrypt('password123'),
-            'role' => 'admin',
+            'role' => 'secretary',
             'is_active' => true,
         ]);
 

@@ -65,7 +65,7 @@ class UserController extends Controller
         }
 
         if ($user->id === $request->user()->id && $validated['role'] !== $user->role) {
-            return back()->with('error', 'You cannot change your own role. Ask another administrator to do it.');
+            return back()->with('error', 'You cannot change your own role. Ask another secretary to do it.');
         }
 
         if ($request->filled('password')) {
@@ -73,10 +73,12 @@ class UserController extends Controller
             $validated['password'] = $request->password;
         }
 
+        // The secretary is the senior role: the last one must stay active and
+        // keep it, otherwise nobody can manage accounts or audit logs.
         $result = DB::transaction(function () use ($user, $validated) {
-            if ($user->isAdmin()
-                && User::where('role', User::ROLE_ADMIN)->lockForUpdate()->count() <= 1
-                && ($validated['role'] !== User::ROLE_ADMIN || ! $validated['is_active'])) {
+            if ($user->role === User::ROLE_SECRETARY
+                && User::where('role', User::ROLE_SECRETARY)->lockForUpdate()->count() <= 1
+                && ($validated['role'] !== User::ROLE_SECRETARY || ! $validated['is_active'])) {
                 return false;
             }
 
@@ -96,7 +98,7 @@ class UserController extends Controller
         });
 
         if (! $result) {
-            return back()->with('error', 'The last administrator must remain active and keep the Administrator role.');
+            return back()->with('error', 'The last secretary must remain active and keep the Secretary role.');
         }
 
         return redirect()->route('users.index')->with('success', 'User account updated successfully.');
@@ -110,7 +112,8 @@ class UserController extends Controller
         }
 
         $deleted = DB::transaction(function () use ($user) {
-            if ($user->isAdmin() && User::where('role', User::ROLE_ADMIN)->lockForUpdate()->count() <= 1) {
+            if ($user->role === User::ROLE_SECRETARY
+                && User::where('role', User::ROLE_SECRETARY)->lockForUpdate()->count() <= 1) {
                 return false;
             }
 
@@ -124,7 +127,7 @@ class UserController extends Controller
         });
 
         if (! $deleted) {
-            return back()->with('error', 'Cannot delete the last admin account.');
+            return back()->with('error', 'Cannot delete the last secretary account.');
         }
 
         return redirect()->route('users.index')->with('success', 'User account deleted successfully.');

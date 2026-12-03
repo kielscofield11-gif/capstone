@@ -13,13 +13,13 @@ class DocumentTemplateLogoTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function admin(): User
+    private function secretary(): User
     {
         return User::create([
-            'name' => 'Admin User',
-            'email' => 'admin' . uniqid() . '@example.com',
+            'name' => 'Secretary User',
+            'email' => 'secretary' . uniqid() . '@example.com',
             'password' => bcrypt('password123'),
-            'role' => 'admin',
+            'role' => 'secretary',
             'is_active' => true,
         ]);
     }
@@ -51,7 +51,7 @@ class DocumentTemplateLogoTest extends TestCase
         Storage::fake('public');
         $template = $this->templateWithLogo('document-templates/logos/old.png');
 
-        $this->actingAs($this->admin())
+        $this->actingAs($this->secretary())
             ->put("/document-templates/{$template->id}", $this->payload($template, [
                 'logo' => UploadedFile::fake()->image('new.png'),
             ]))
@@ -68,7 +68,7 @@ class DocumentTemplateLogoTest extends TestCase
         Storage::fake('public');
         $template = $this->templateWithLogo('document-templates/logos/old.png');
 
-        $this->actingAs($this->admin())
+        $this->actingAs($this->secretary())
             ->put("/document-templates/{$template->id}", $this->payload($template, [
                 'remove_logo' => '1',
             ]))
@@ -84,7 +84,7 @@ class DocumentTemplateLogoTest extends TestCase
         Storage::fake('public');
         $template = $this->templateWithLogo('document-templates/logos/old.png');
 
-        $this->actingAs($this->admin())
+        $this->actingAs($this->secretary())
             ->put("/document-templates/{$template->id}", $this->payload($template, [
                 'logo' => UploadedFile::fake()->image('new.png'),
                 'remove_logo' => '1',

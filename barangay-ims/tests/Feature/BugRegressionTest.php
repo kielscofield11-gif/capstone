@@ -16,13 +16,13 @@ class BugRegressionTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function admin(): User
+    private function secretary(): User
     {
         return User::create([
-            'name' => 'Admin User',
-            'email' => 'admin-' . uniqid() . '@example.com',
+            'name' => 'Secretary User',
+            'email' => 'secretary-' . uniqid() . '@example.com',
             'password' => bcrypt('password123'),
-            'role' => 'admin',
+            'role' => 'secretary',
             'is_active' => true,
         ]);
     }
@@ -52,7 +52,7 @@ class BugRegressionTest extends TestCase
             'is_active' => true,
         ]);
 
-        $this->actingAs($this->admin())
+        $this->actingAs($this->secretary())
             ->put("/document-templates/{$template->id}", [
                 'name' => $template->name,
                 'title' => 'Certificate',
@@ -76,7 +76,7 @@ class BugRegressionTest extends TestCase
         $this->assertFalse($template->is_active);
     }
 
-    public function test_document_type_can_be_deactivated(): void
+    public function test_document_types_cannot_be_edited(): void
     {
         $type = DocumentType::create([
             'name' => 'Clearance ' . uniqid(),
@@ -84,15 +84,22 @@ class BugRegressionTest extends TestCase
             'is_active' => true,
         ]);
 
-        $this->actingAs($this->admin())
+        // Document types are add/remove only: no edit route, no status toggle.
+        $this->actingAs($this->secretary())
+            ->get("/document-types/{$type->id}/edit")
+            ->assertNotFound();
+
+        $this->actingAs($this->secretary())
             ->put("/document-types/{$type->id}", [
                 'name' => $type->name,
-                'fee_amount' => '50.00',
+                'fee_amount' => '75.00',
                 'is_active' => '0',
             ])
-            ->assertRedirect();
+            // The URI exists for DELETE, so an unregistered verb is 405.
+            ->assertStatus(405);
 
-        $this->assertFalse($type->refresh()->is_active);
+        $this->assertTrue($type->refresh()->is_active);
+        $this->assertSame('50.00', number_format((float) $type->refresh()->fee_amount, 2));
     }
 
     public function test_replacing_a_template_logo_keeps_files_referenced_by_released_snapshots(): void
@@ -125,7 +132,7 @@ class BugRegressionTest extends TestCase
             'issued_document_snapshot' => ['logo_path' => $oldLogo],
         ]);
 
-        $this->actingAs($this->admin())
+        $this->actingAs($this->secretary())
             ->put("/document-templates/{$template->id}", [
                 'name' => $template->name,
                 'title' => 'Certificate',
@@ -161,7 +168,7 @@ class BugRegressionTest extends TestCase
             'is_active' => true,
         ]);
 
-        $this->actingAs($this->admin())
+        $this->actingAs($this->secretary())
             ->put("/document-templates/{$template->id}", [
                 'name' => $template->name,
                 'title' => 'Certificate',
@@ -176,7 +183,7 @@ class BugRegressionTest extends TestCase
 
     public function test_array_search_parameters_are_rejected_with_validation_instead_of_500(): void
     {
-        $this->actingAs($this->admin());
+        $this->actingAs($this->secretary());
 
         foreach (['/residents', '/documents', '/households', '/blotters', '/audit-logs'] as $uri) {
             $this->get($uri . '?search[]=x')
@@ -185,35 +192,9 @@ class BugRegressionTest extends TestCase
         }
     }
 
-    public function test_clearing_the_document_fee_sets_it_to_zero(): void
-    {
-        $resident = $this->resident();
-        $type = DocumentType::create([
-            'name' => 'Clearance ' . uniqid(),
-            'fee_amount' => 50,
-        ]);
-        $document = DocumentRequest::create([
-            'control_number' => 'DC-' . uniqid(),
-            'resident_id' => $resident->id,
-            'document_type_id' => $type->id,
-            'status' => 'pending',
-            'fee_amount' => 50,
-        ]);
-
-        $this->actingAs($this->admin())
-            ->put("/documents/{$document->id}", [
-                'resident_id' => $resident->id,
-                'document_type_id' => $type->id,
-                'fee_amount' => '',
-            ])
-            ->assertRedirect();
-
-        $this->assertSame(0.0, (float) $document->refresh()->fee_amount);
-    }
-
     public function test_resident_status_pills_appear_in_the_active_filter_summary(): void
     {
-        $this->actingAs($this->admin())
+        $this->actingAs($this->secretary())
             ->get('/residents?senior=1')
             ->assertOk()
             ->assertSee('Active filters:');
@@ -223,7 +204,7 @@ class BugRegressionTest extends TestCase
     {
         $this->resident(['last_name' => 'NoPurok', 'purok' => null]);
 
-        $this->actingAs($this->admin())
+        $this->actingAs($this->secretary())
             ->get('/reports/residents')
             ->assertOk()
             ->assertSee('Unassigned');

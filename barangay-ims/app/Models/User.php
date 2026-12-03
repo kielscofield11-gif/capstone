@@ -9,23 +9,22 @@ class User extends Authenticatable
 {
     use Notifiable;
 
-    public const ROLE_ADMIN = 'admin';
     public const ROLE_SECRETARY = 'secretary';
     public const ROLE_CAPTAIN = 'captain';
-    public const ROLE_KAGAWAD = 'kagawad';
-    public const ROLE_STAFF = 'staff';
 
     public const ROLES = [
-        self::ROLE_ADMIN,
         self::ROLE_SECRETARY,
         self::ROLE_CAPTAIN,
-        self::ROLE_KAGAWAD,
-        self::ROLE_STAFF,
     ];
 
-    public const CORE_CREATORS = [self::ROLE_ADMIN, self::ROLE_SECRETARY, self::ROLE_STAFF];
-    public const CORE_EDITORS = [self::ROLE_ADMIN, self::ROLE_SECRETARY];
-    public const DOCUMENT_PROCESSORS = [self::ROLE_ADMIN, self::ROLE_SECRETARY, self::ROLE_CAPTAIN, self::ROLE_KAGAWAD];
+    // Capability split between the two remaining roles:
+// //   captain    — field staff: records new data, authors announcement drafts,
+    //                approves/releases document requests.
+    //   secretary  — senior: edits and deletes, reviews and publishes drafts,
+    //                manages users, audit logs, templates and document types.
+    public const CORE_CREATORS = [self::ROLE_SECRETARY, self::ROLE_CAPTAIN];
+    public const CORE_EDITORS = [self::ROLE_SECRETARY];
+    public const DOCUMENT_PROCESSORS = [self::ROLE_SECRETARY, self::ROLE_CAPTAIN];
 
     protected $fillable = [
         'name',
@@ -51,19 +50,11 @@ class User extends Authenticatable
         return in_array($this->role, $roles);
     }
 
-    public function isAdmin(): bool
-    {
-        return $this->role === self::ROLE_ADMIN;
-    }
-
     public function getRoleLabelAttribute(): string
     {
         return match ($this->role) {
-            self::ROLE_ADMIN => 'Administrator',
             self::ROLE_SECRETARY => 'Secretary',
             self::ROLE_CAPTAIN => 'Barangay Captain',
-            self::ROLE_KAGAWAD => 'Kagawad',
-            self::ROLE_STAFF => 'Staff',
             default => ucfirst((string) $this->role),
         };
     }

@@ -60,7 +60,11 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::patch('/announcements/{announcement}/publish', [AnnouncementController::class, 'publish'])->name('announcements.publish');
     Route::patch('/announcements/{announcement}/unpublish', [AnnouncementController::class, 'unpublish'])->name('announcements.unpublish');
 
-    Route::resource('documents', DocumentController::class);
+    // Document requests are recorded once and then work through their status flow
+    // (approve / release / cancel). Editing is deliberately not available: a
+    // mistaken request is cancelled and recreated so the audit trail stays clean.
+    Route::resource('documents', DocumentController::class)
+        ->only(['index', 'create', 'store', 'show', 'destroy']);
 
     Route::patch('/documents/{document}/approve', [DocumentController::class, 'approve'])->name('documents.approve');
     Route::patch('/documents/{document}/release', [DocumentController::class, 'release'])->name('documents.release');
@@ -68,7 +72,10 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/documents/{document}/preview', [GeneratedDocumentController::class, 'preview'])->name('documents.preview');
     Route::get('/documents/{document}/pdf', [GeneratedDocumentController::class, 'pdf'])->name('documents.generated-pdf');
 
-    Route::resource('document-types', DocumentTypeController::class)->except(['show']);
+    // Document types are reference data: add or remove only. Editing was removed
+    // (no status toggle, no fee edits after the fact) — see the policy.
+    Route::resource('document-types', DocumentTypeController::class)
+        ->only(['index', 'create', 'store', 'destroy']);
 
     Route::prefix('reports')->name('reports.')->group(function () {
         Route::get('/', [ReportController::class, 'index'])->name('index');
@@ -88,7 +95,7 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/documents/excel', [ExportController::class, 'documentsExcel'])->name('documents.excel');
     });
 
-    Route::middleware('role:admin')->group(function () {
+    Route::middleware('role:secretary')->group(function () {
         Route::resource('users', UserController::class)->except(['show']);
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
         Route::resource('document-templates', DocumentTemplateController::class)->except(['show', 'destroy']);

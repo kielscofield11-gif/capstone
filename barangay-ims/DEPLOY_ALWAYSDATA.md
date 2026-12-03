@@ -138,11 +138,8 @@ MAIL_MAILER=log
 MAIL_FROM_ADDRESS="no-reply@<account>.alwaysdata.net"
 
 # One-time passwords for the initial accounts. Set strong values now.
-SEED_ADMIN_PASSWORD="<strong-admin-password>"
 SEED_SECRETARY_PASSWORD="<strong-secretary-password>"
 SEED_CAPTAIN_PASSWORD="<strong-captain-password>"
-SEED_KAGAWAD_PASSWORD="<strong-kagawad-password>"
-SEED_STAFF_PASSWORD="<strong-staff-password>"
 SEED_MOCK_DATA=false
 ALLOW_MOCK_DATA_SEEDING=false
 ```
@@ -184,18 +181,15 @@ php artisan db:seed --force
 
 This creates the accounts:
 
-- `admin@barangay.gov`
 - `secretary@barangay.gov`
 - `captain@barangay.gov`
-- `kagawad@barangay.gov`
-- `staff@barangay.gov`
 
 The passwords are the `SEED_*` values from `.env`.
 
 > Do not run `db:seed` again on later deployments. `DatabaseSeeder` uses
 > `updateOrCreate` and resets those account passwords every time it runs.
 
-After successful seeding, remove the five `SEED_*_PASSWORD` lines from `.env`
+After successful seeding, remove the `SEED_*_PASSWORD` lines from `.env`
 (keep `SEED_MOCK_DATA=false`), then refresh the config cache:
 
 ```bash
@@ -318,7 +312,7 @@ php artisan about
 Check:
 
 - `https://<account>.alwaysdata.net/up` returns a successful health response.
-- You can log in with `admin@barangay.gov` and the seeded password.
+- You can log in with `secretary@barangay.gov` or `captain@barangay.gov` and the seeded password.
 - Creating a resident works.
 - Generating a document PDF works.
 - An export works.

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 class ReminderService
 {
-    public const RECIPIENT_ROLES = [User::ROLE_ADMIN, User::ROLE_SECRETARY, User::ROLE_CAPTAIN, User::ROLE_KAGAWAD];
+    public const RECIPIENT_ROLES = [User::ROLE_SECRETARY, User::ROLE_CAPTAIN];
 
     public function generate(?Carbon $date = null): int
     {

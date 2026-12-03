@@ -113,51 +113,6 @@ class DocumentController extends Controller
         return view('documents.show', compact('document'));
     }
 
-    public function edit(DocumentRequest $document)
-    {
-        $this->authorize('update', $document);
-
-        if ($document->status !== 'pending') {
-            return redirect()->route('documents.show', $document)->with('error', 'Only pending documents can be edited.');
-        }
-
-        $residents = Resident::select('id', 'first_name', 'middle_name', 'last_name', 'suffix')->orderBy('last_name')->orderBy('first_name')->limit(2000)->get();
-        $documentTypes = DocumentType::where('is_active', true)
-            ->when(!$document->documentType?->is_active, fn ($query) => $query->orWhere('id', $document->document_type_id))
-            ->get();
-        return view('documents.edit', compact('document', 'residents', 'documentTypes'));
-    }
-
-    public function update(Request $request, DocumentRequest $document)
-    {
-        $this->authorize('update', $document);
-
-        if ($document->status !== 'pending') {
-            return back()->with('error', 'Only pending documents can be edited.');
-        }
-
-        $validated = $request->validate([
-            'resident_id' => ['required', Rule::exists('residents', 'id')->whereNull('deleted_at')],
-            'document_type_id' => ['required', Rule::exists('document_types', 'id')->where(function ($query) use ($document) {
-                $query->where('is_active', true)->orWhere('id', $document->document_type_id);
-            })],
-            'purpose' => 'nullable|string|max:2000',
-            'remarks' => 'nullable|string|max:2000',
-            'fee_amount' => 'nullable|numeric|min:0|max:9999999.99|decimal:0,2',
-        ]);
-
-        if (array_key_exists('fee_amount', $validated) && $validated['fee_amount'] === null) {
-            $validated['fee_amount'] = 0;
-        }
-
-        $before = $this->auditSnapshot($document);
-        $document->update($validated);
-
-        $this->auditUpdated($document, $before, "Updated document request {$document->control_number}");
-
-        return redirect()->route('documents.index')->with('success', 'Document request updated successfully.');
-    }
-
     public function destroy(DocumentRequest $document)
     {
         $this->authorize('delete', $document);

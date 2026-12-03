@@ -35,11 +35,11 @@ class ReportFiltersTest extends TestCase
 
     public function test_age_to_filter_is_accepted_without_age_from(): void
     {
-        $admin = $this->activeUser('admin');
+        $secretary = $this->activeUser('secretary');
         $this->resident('Youngster', now()->subYears(30)->toDateString());
         $this->resident('Elderly', now()->subYears(70)->toDateString());
 
-        $this->actingAs($admin)
+        $this->actingAs($secretary)
             ->get('/reports/residents?age_to=50')
             ->assertOk()
             ->assertSee('Youngster')
@@ -48,9 +48,9 @@ class ReportFiltersTest extends TestCase
 
     public function test_age_range_is_still_validated_when_both_bounds_are_present(): void
     {
-        $admin = $this->activeUser('admin');
+        $secretary = $this->activeUser('secretary');
 
-        $this->actingAs($admin)
+        $this->actingAs($secretary)
             ->get('/reports/residents?age_from=60&age_to=50')
             ->assertRedirect()
             ->assertSessionHasErrors('age_to');
@@ -58,17 +58,17 @@ class ReportFiltersTest extends TestCase
 
     public function test_resident_excel_export_accepts_age_to_without_age_from(): void
     {
-        $admin = $this->activeUser('admin');
+        $secretary = $this->activeUser('secretary');
         $this->resident('Youngster', now()->subYears(30)->toDateString());
 
-        $this->actingAs($admin)->get('/exports/residents/excel?age_to=50')->assertOk();
+        $this->actingAs($secretary)->get('/exports/residents/excel?age_to=50')->assertOk();
     }
 
     public function test_resident_pdf_export_accepts_age_to_without_age_from(): void
     {
-        $admin = $this->activeUser('admin');
+        $secretary = $this->activeUser('secretary');
         $this->resident('Youngster', now()->subYears(30)->toDateString());
 
-        $this->actingAs($admin)->get('/exports/residents/pdf?age_to=50')->assertOk();
+        $this->actingAs($secretary)->get('/exports/residents/pdf?age_to=50')->assertOk();
     }
 }

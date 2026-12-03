@@ -8,7 +8,8 @@ class UserPolicy
 {
     public function before(User $user, string $ability = ''): ?bool
     {
-        return $user->isAdmin() ? true : null;
+        // User management was admin-only; the secretary owns it now.
+        return $user->hasAnyRole(User::CORE_EDITORS) ? true : null;
     }
 
     public function viewAny(User $user): bool { return false; }

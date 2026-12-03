@@ -57,27 +57,27 @@ class AnnouncementTest extends TestCase
         ]);
     }
 
-    public function test_staff_cannot_publish_even_when_flag_is_sent(): void
+    public function test_captain_cannot_publish_even_when_flag_is_sent(): void
     {
-        $user = $this->activeUser('staff');
+        $user = $this->activeUser('captain');
 
         $this->actingAs($user)->post('/announcements', [
-            'title' => 'Staff note',
-            'body' => 'Staff should not be able to publish.',
+            'title' => 'Captain note',
+            'body' => 'The captain should not be able to publish.',
             'category' => 'general',
             'action_publish' => '1',
         ]);
 
         $this->assertDatabaseHas('announcements', [
-            'title' => 'Staff note',
+            'title' => 'Captain note',
             'status' => 'draft',
         ]);
     }
 
-    public function test_admin_can_publish_a_draft(): void
+    public function test_secretary_can_publish_a_draft(): void
     {
-        $author = $this->activeUser('staff');
-        $admin = $this->activeUser('admin');
+        $author = $this->activeUser('captain');
+        $secretary = $this->activeUser('secretary');
         $announcement = Announcement::create([
             'title' => 'Draft post',
             'body' => 'A draft announcement body.',
@@ -86,7 +86,7 @@ class AnnouncementTest extends TestCase
             'created_by' => $author->id,
         ]);
 
-        $this->actingAs($admin)
+        $this->actingAs($secretary)
             ->patch("/announcements/{$announcement->id}/publish")
             ->assertRedirect();
 
@@ -96,10 +96,10 @@ class AnnouncementTest extends TestCase
         ]);
     }
 
-    public function test_kagawad_cannot_publish_a_draft(): void
+    public function test_captain_cannot_publish_a_draft(): void
     {
-        $author = $this->activeUser('staff');
-        $kagawad = $this->activeUser('kagawad');
+        $author = $this->activeUser('captain');
+        $captain = $this->activeUser('captain');
         $announcement = Announcement::create([
             'title' => 'Draft post',
             'body' => 'A draft announcement body.',
@@ -108,7 +108,7 @@ class AnnouncementTest extends TestCase
             'created_by' => $author->id,
         ]);
 
-        $this->actingAs($kagawad)
+        $this->actingAs($captain)
             ->patch("/announcements/{$announcement->id}/publish")
             ->assertForbidden();
 
@@ -133,9 +133,9 @@ class AnnouncementTest extends TestCase
             'category' => 'general',
             'status' => 'draft',
         ]);
-        $admin = $this->activeUser('admin');
+        $secretary = $this->activeUser('secretary');
 
-        $this->actingAs($admin)->get('/dashboard')
+        $this->actingAs($secretary)->get('/dashboard')
             ->assertOk()
             ->assertSee('Road repair advisory')
             ->assertDontSee('Hidden draft');
@@ -150,17 +150,17 @@ class AnnouncementTest extends TestCase
             'status' => 'archived',
             'published_at' => now(),
         ]);
-        $admin = $this->activeUser('admin');
+        $secretary = $this->activeUser('secretary');
 
-        $this->actingAs($admin)->get('/dashboard')
+        $this->actingAs($secretary)->get('/dashboard')
             ->assertOk()
             ->assertDontSee('Old advisory');
     }
 
-    public function test_only_admin_can_delete_an_announcement(): void
+    public function test_only_secretary_can_delete_an_announcement(): void
     {
-        $author = $this->activeUser('secretary');
-        $admin = $this->activeUser('admin');
+        $author = $this->activeUser('captain');
+        $secretary = $this->activeUser('secretary');
         $announcement = Announcement::create([
             'title' => 'To be deleted',
             'body' => 'Delete me.',
@@ -173,7 +173,7 @@ class AnnouncementTest extends TestCase
             ->delete("/announcements/{$announcement->id}")
             ->assertForbidden();
 
-        $this->actingAs($admin)
+        $this->actingAs($secretary)
             ->delete("/announcements/{$announcement->id}")
             ->assertRedirect('/announcements');
 
@@ -190,43 +190,43 @@ class AnnouncementTest extends TestCase
         ])->assertSessionHasErrors(['title', 'body', 'category']);
     }
 
-    public function test_all_announcement_pages_render_for_admin(): void
+    public function test_all_announcement_pages_render_for_secretary(): void
     {
-        $admin = $this->activeUser('admin');
+        $secretary = $this->activeUser('secretary');
         $announcement = Announcement::create([
             'title' => 'Render check',
             'body' => 'Body used for render checks.',
             'category' => 'general',
             'status' => 'draft',
-            'created_by' => $admin->id,
+            'created_by' => $secretary->id,
         ]);
 
-        $this->actingAs($admin)->get('/announcements')->assertOk()->assertSee('Render check');
-        $this->actingAs($admin)->get('/announcements/create')->assertOk();
-        $this->actingAs($admin)->get("/announcements/{$announcement->id}")->assertOk()->assertSee('Render check');
-        $this->actingAs($admin)->get("/announcements/{$announcement->id}/edit")->assertOk();
+        $this->actingAs($secretary)->get('/announcements')->assertOk()->assertSee('Render check');
+        $this->actingAs($secretary)->get('/announcements/create')->assertOk();
+        $this->actingAs($secretary)->get("/announcements/{$announcement->id}")->assertOk()->assertSee('Render check');
+        $this->actingAs($secretary)->get("/announcements/{$announcement->id}/edit")->assertOk();
     }
 
-    public function test_staff_can_edit_their_own_draft(): void
+    public function test_captain_can_edit_their_own_draft(): void
     {
-        $staff = $this->activeUser('staff');
+        $captain = $this->activeUser('captain');
         $announcement = Announcement::create([
-            'title' => 'Staff draft',
+            'title' => 'Captain draft',
             'body' => 'Original body.',
             'category' => 'general',
             'status' => 'draft',
-            'created_by' => $staff->id,
+            'created_by' => $captain->id,
         ]);
 
-        $this->actingAs($staff)->put("/announcements/{$announcement->id}", [
-            'title' => 'Staff draft updated',
+        $this->actingAs($captain)->put("/announcements/{$announcement->id}", [
+            'title' => 'Captain draft updated',
             'body' => 'Updated body.',
             'category' => 'general',
         ])->assertRedirect('/announcements');
 
         $this->assertDatabaseHas('announcements', [
             'id' => $announcement->id,
-            'title' => 'Staff draft updated',
+            'title' => 'Captain draft updated',
             'status' => 'draft',
         ]);
     }
@@ -240,18 +240,18 @@ class AnnouncementTest extends TestCase
             ->assertSee('Publish immediately');
     }
 
-    public function test_staff_does_not_see_publish_checkbox_on_the_create_form(): void
+    public function test_captain_does_not_see_publish_checkbox_on_the_create_form(): void
     {
-        $staff = $this->activeUser('staff');
+        $captain = $this->activeUser('captain');
 
-        $this->actingAs($staff)->get('/announcements/create')
+        $this->actingAs($captain)->get('/announcements/create')
             ->assertOk()
             ->assertDontSee('Publish immediately');
     }
 
     public function test_archived_announcement_can_be_republished_from_the_index(): void
     {
-        $admin = $this->activeUser('admin');
+        $secretary = $this->activeUser('secretary');
         $announcement = Announcement::create([
             'title' => 'Archived post',
             'body' => 'An archived announcement body.',
@@ -260,14 +260,14 @@ class AnnouncementTest extends TestCase
             'published_at' => now(),
         ]);
 
-        $this->actingAs($admin)->get('/announcements')
+        $this->actingAs($secretary)->get('/announcements')
             ->assertOk()
             ->assertSee(route('announcements.publish', $announcement), false);
     }
 
     public function test_archived_announcement_can_be_republished_from_the_show_page(): void
     {
-        $admin = $this->activeUser('admin');
+        $secretary = $this->activeUser('secretary');
         $announcement = Announcement::create([
             'title' => 'Archived post',
             'body' => 'An archived announcement body.',
@@ -276,7 +276,7 @@ class AnnouncementTest extends TestCase
             'published_at' => now(),
         ]);
 
-        $this->actingAs($admin)->get("/announcements/{$announcement->id}")
+        $this->actingAs($secretary)->get("/announcements/{$announcement->id}")
             ->assertOk()
             ->assertSee(route('announcements.publish', $announcement), false);
     }

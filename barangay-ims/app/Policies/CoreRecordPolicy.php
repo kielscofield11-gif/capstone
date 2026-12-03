@@ -28,6 +28,7 @@ abstract class CoreRecordPolicy
 
     public function delete(User $user, mixed $model): bool
     {
-        return $user->isAdmin();
+        // Deleting stays with the senior role; it used to be admin-only.
+        return $user->hasAnyRole(User::CORE_EDITORS);
     }
 }

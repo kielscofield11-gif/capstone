@@ -32,7 +32,9 @@ class RegisterController extends Controller
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => $validated['password'],
-            'role' => 'staff',
+            // Self-registered accounts join at the junior role and stay inactive until a
+            // secretary activates them.
+            'role' => User::ROLE_CAPTAIN,
             'is_active' => false,
         ]);
 
@@ -43,6 +45,6 @@ class RegisterController extends Controller
         }
 
         return redirect()->route('login')
-            ->with('success', 'Registration submitted. Your account is awaiting admin approval before you can sign in.');
+            ->with('success', 'Registration submitted. Your account is awaiting approval by a barangay secretary before you can sign in.');
     }
 }

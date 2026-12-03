@@ -19,10 +19,10 @@ class GeneratedDocumentLogoTest extends TestCase
     private function setupDocument(array $options = []): array
     {
         $user = User::create([
-            'name' => 'Admin User',
-            'email' => 'admin-' . uniqid() . '@example.com',
+            'name' => 'Secretary User',
+            'email' => 'secretary-' . uniqid() . '@example.com',
             'password' => bcrypt('password123'),
-            'role' => User::ROLE_ADMIN,
+            'role' => User::ROLE_SECRETARY,
             'is_active' => true,
         ]);
 

@@ -3,6 +3,25 @@
 @section('title', 'New Document Request')
 @section('header', 'New Document Request')
 
+@php
+    // Options for the two searchable pickers. Document types also carry the fee,
+    // processing days and requirements the page scripts use.
+    $residentOptions = $residents->map(fn ($resident) => [
+        'value' => $resident->id,
+        'label' => $resident->full_name,
+    ])->values()->all();
+
+    $documentTypeOptions = $documentTypes->map(fn ($dt) => [
+        'value' => $dt->id,
+        'label' => $dt->name.' (₱'.number_format($dt->fee_amount, 2).')',
+        'fee' => $dt->fee_amount,
+        'days' => $dt->processing_days,
+        'requirements' => $dt->requirements,
+    ])->values()->all();
+
+    $selectedType = collect($documentTypeOptions)->firstWhere('value', (int) old('document_type_id'));
+@endphp
+
 @section('content')
 <div class="bg-white rounded-xl shadow-sm border border-gray-100 max-w-lg mx-auto">
     <form method="POST" action="{{ route('documents.store') }}" class="p-6 md:p-8 space-y-5">
@@ -10,21 +29,15 @@
 
         <div class="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800"><strong>Control Number:</strong> Automatically generated upon saving.</div>
 
-        <x-input-field name="resident_id" label="Resident" type="select" :required="true" value="{{ old('resident_id') }}" :options="['' => 'Select Resident'] + $residents->pluck('full_name', 'id')->toArray()" />
+        <x-search-select name="resident_id" label="Resident" :required="true"
+            :options="$residentOptions" :value="old('resident_id')"
+            placeholder="Search resident by name…" />
 
-        <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Document Type <span class="text-red-500">*</span></label>
-            <select name="document_type_id" id="document_type_id" required class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 @error('document_type_id') border-red-400 ring-2 ring-red-200 @enderror">
-                <option value="">Select Type</option>
-                @foreach($documentTypes as $dt)
-                    <option value="{{ $dt->id }}" data-fee="{{ $dt->fee_amount }}" data-requirements="{{ $dt->requirements }}" data-days="{{ $dt->processing_days }}" {{ old('document_type_id') == $dt->id ? 'selected' : '' }}>
-                        {{ $dt->name }} (₱{{ number_format($dt->fee_amount, 2) }})
-                    </option>
-                @endforeach
-            </select>
-            @error('document_type_id') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-        </div>
-        <div id="type-information" class="hidden rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm">
+        <x-search-select name="document_type_id" label="Document Type" :required="true"
+            :options="$documentTypeOptions" :value="old('document_type_id')"
+            placeholder="Search document type…" />
+
+        <div id="type-information" class="{{ $selectedType ? '' : 'hidden' }} rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm">
             <p class="font-semibold text-gray-900" id="type-processing"></p>
             <div class="mt-2"><span class="font-medium text-gray-700">Requirements</span><div id="type-requirements" class="mt-1 whitespace-pre-line text-gray-600"></div></div>
         </div>
@@ -55,21 +68,29 @@
 
 @push('scripts')
 <script>
-    const typeSelect = document.getElementById('document_type_id');
-    function updateTypeInformation() {
-        const selected = typeSelect?.options[typeSelect.selectedIndex];
+    // Picking a document type in the search-select prefill the fee and the
+    // requirements panel, the same way the old <select> change handler did.
+    function updateTypeInformation(option) {
         const panel = document.getElementById('type-information');
-        if (!selected?.value) { panel?.classList.add('hidden'); return; }
+        if (!option?.value) { panel?.classList.add('hidden'); return; }
         panel?.classList.remove('hidden');
-        document.getElementById('type-processing').textContent = selected.dataset.days ? `Estimated Processing Time: ${selected.dataset.days} day(s)` : 'Processing time not specified';
-        document.getElementById('type-requirements').textContent = selected.dataset.requirements || 'No requirements specified.';
+        document.getElementById('type-processing').textContent = option.days
+            ? `Estimated Processing Time: ${option.days} day(s)`
+            : 'Processing time not specified';
+        document.getElementById('type-requirements').textContent = option.requirements || 'No requirements specified.';
     }
-    typeSelect?.addEventListener('change', function() {
-        const selected = this.options[this.selectedIndex];
-        const fee = selected?.dataset?.fee || 0;
-        document.getElementById('fee_amount').value = fee;
-        updateTypeInformation();
+
+    document.addEventListener('search-select:change', function (event) {
+        if (event.detail.name !== 'document_type_id') return;
+        const option = event.detail.option;
+        const feeField = document.getElementById('fee_amount');
+        if (feeField && option?.fee !== undefined && option.fee !== null) {
+            feeField.value = option.fee;
+        }
+        updateTypeInformation(option);
     });
-    updateTypeInformation();
+
+    // Redisplayed form (validation error or old input): restore the panel.
+    updateTypeInformation(@json($selectedType));
 </script>
 @endpush

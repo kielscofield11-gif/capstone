@@ -38,6 +38,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(User::class, UserPolicy::class);
 
         Gate::define('view-reports', fn (User $user) => $user->hasAnyRole(User::ROLES));
-        Gate::define('view-audit-logs', fn (User $user) => $user->isAdmin());
+        // Audit logs were admin-only; the secretary reviews them now.
+        Gate::define('view-audit-logs', fn (User $user) => $user->hasAnyRole(User::CORE_EDITORS));
     }
 }
