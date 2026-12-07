@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -35,7 +36,31 @@ class LoginController extends Controller
                 // Audit must never block authentication.
             }
 
-            return redirect()->intended('/dashboard');
+            $user = $request->user();
+            if ($user && $user->role === User::ROLE_CLIENT) {
+                // A client who was bounced to login from a staff-only page should
+                // not be sent back there after signing in.
+                $intended = $request->session()->get('url.intended');
+                $path = is_string($intended) ? (parse_url($intended, PHP_URL_PATH) ?: '/') : null;
+                if ($path !== null && ! str_starts_with($path, '/portal')) {
+                    $request->session()->forget('url.intended');
+                }
+
+                return redirect()->intended(route('portal.dashboard'));
+            }
+
+            if ($user && $user->role === User::ROLE_CAPTAIN) {
+                // The staff dashboard is secretary-only; send captains to reports.
+                $intended = $request->session()->get('url.intended');
+                $path = is_string($intended) ? (parse_url($intended, PHP_URL_PATH) ?: '/') : null;
+                if ($path !== null && rtrim($path, '/') === '/dashboard') {
+                    $request->session()->forget('url.intended');
+                }
+
+                return redirect()->intended(route('reports.index'));
+            }
+
+            return redirect()->intended(route('dashboard'));
         }
 
         return back()->withErrors([

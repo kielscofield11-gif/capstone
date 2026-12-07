@@ -40,10 +40,6 @@
             </div>
 
             <div class="mt-6 flex flex-col gap-2">
-                <a href="{{ route('exports.clearance.pdf', $resident) }}" target="_blank" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-emerald-700 text-white rounded-lg text-sm font-medium hover:bg-emerald-800 transition-colors">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-                    Barangay Clearance
-                </a>
                 @can('update', $resident)
                 <a href="{{ route('residents.edit', $resident) }}" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-brand-800 text-white rounded-lg text-sm font-medium hover:bg-brand-900 transition-colors">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
@@ -108,6 +104,14 @@
                     <div>
                         <dt class="text-gray-500 text-xs">Blood Type</dt>
                         <dd class="font-medium text-gray-900">{{ $resident->blood_type ?? '-' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-gray-500 text-xs">Height</dt>
+                        <dd class="font-medium text-gray-900">{{ $resident->height ?? '-' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-gray-500 text-xs">Weight</dt>
+                        <dd class="font-medium text-gray-900">{{ $resident->weight ?? '-' }}</dd>
                     </div>
                     <div>
                         <dt class="text-gray-500 text-xs">Occupation</dt>

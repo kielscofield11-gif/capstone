@@ -1,7 +1,7 @@
 <?php
 
+use App\Http\Controllers\Auth\ClientRegistrationController;
 use App\Http\Controllers\Auth\LoginController;
-use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\BlotterController;
@@ -10,6 +10,9 @@ use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentTypeController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\HouseholdController;
+use App\Http\Controllers\Portal\PortalAnnouncementController;
+use App\Http\Controllers\Portal\PortalController;
+use App\Http\Controllers\Portal\PortalRequestController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ResidentController;
 use App\Http\Controllers\UserController;
@@ -40,8 +43,11 @@ Route::get('/', function () {
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [LoginController::class, 'login']);
-    Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
-    Route::post('/register', [RegisterController::class, 'register']);
+    // Residents create their own accounts here. There is deliberately no
+    // staff-side account creation: the barangay secretary only reviews,
+    // links, and activates the accounts residents register themselves.
+    Route::get('/portal/register', [ClientRegistrationController::class, 'create'])->name('portal.register');
+    Route::post('/portal/register', [ClientRegistrationController::class, 'store'])->name('portal.register.store');
 });
 
 Route::middleware(['auth', 'active'])->group(function () {
@@ -52,6 +58,19 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::patch('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::patch('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
 
+    // Resident (client) self-service portal. Clients are blocked from the
+    // staff routes by the staff-only role checks in the policies/gates.
+    Route::middleware('role:client')->prefix('portal')->name('portal.')->group(function () {
+        Route::get('/', [PortalController::class, 'index'])->name('dashboard');
+        Route::get('/requests', [PortalRequestController::class, 'index'])->name('requests.index');
+        Route::get('/requests/create', [PortalRequestController::class, 'create'])->name('requests.create');
+        Route::post('/requests', [PortalRequestController::class, 'store'])->name('requests.store');
+        Route::get('/requests/{document}', [PortalRequestController::class, 'show'])->name('requests.show');
+        Route::patch('/requests/{document}/cancel', [PortalRequestController::class, 'cancel'])->name('requests.cancel');
+        Route::get('/announcements', [PortalAnnouncementController::class, 'index'])->name('announcements.index');
+        Route::get('/announcements/{announcement}', [PortalAnnouncementController::class, 'show'])->name('announcements.show');
+    });
+
     Route::resource('residents', ResidentController::class);
     Route::resource('households', HouseholdController::class);
     Route::resource('blotters', BlotterController::class);
@@ -61,10 +80,11 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::patch('/announcements/{announcement}/unpublish', [AnnouncementController::class, 'unpublish'])->name('announcements.unpublish');
 
     // Document requests are recorded once and then work through their status flow
-    // (approve / release / cancel). Editing is deliberately not available: a
-    // mistaken request is cancelled and recreated so the audit trail stays clean.
+    // (approve / release / cancel). Editing and deleting are deliberately not
+    // available: a mistaken request is cancelled and recreated so the audit trail
+    // stays clean.
     Route::resource('documents', DocumentController::class)
-        ->only(['index', 'create', 'store', 'show', 'destroy']);
+        ->only(['index', 'create', 'store', 'show']);
 
     Route::patch('/documents/{document}/approve', [DocumentController::class, 'approve'])->name('documents.approve');
     Route::patch('/documents/{document}/release', [DocumentController::class, 'release'])->name('documents.release');
@@ -88,7 +108,6 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/residents/pdf', [ExportController::class, 'residentsPdf'])->name('residents.pdf');
         Route::get('/blotters/pdf', [ExportController::class, 'blottersPdf'])->name('blotters.pdf');
         Route::get('/documents/pdf', [ExportController::class, 'documentsPdf'])->name('documents.pdf');
-        Route::get('/residents/{resident}/clearance', [ExportController::class, 'clearancePdf'])->name('clearance.pdf');
         Route::get('/residents/excel', [ExportController::class, 'residentsExcel'])->name('residents.excel');
         Route::get('/households/excel', [ExportController::class, 'householdsExcel'])->name('households.excel');
         Route::get('/blotters/excel', [ExportController::class, 'blottersExcel'])->name('blotters.excel');
@@ -96,7 +115,13 @@ Route::middleware(['auth', 'active'])->group(function () {
     });
 
     Route::middleware('role:secretary')->group(function () {
-        Route::resource('users', UserController::class)->except(['show']);
+        Route::get('/users-residents-search', [UserController::class, 'searchResidents'])->name('users.residents.search');
+        Route::patch('/users/{user}/link-resident', [UserController::class, 'linkResident'])->name('users.link-resident');
+        Route::delete('/users/{user}/link-resident', [UserController::class, 'unlinkResident'])->name('users.unlink-resident');
+        Route::post('/users/{user}/resident-from-application', [UserController::class, 'createResidentFromApplication'])->name('users.resident-from-application');
+        // Account creation is resident-driven (portal.register), so the secretary
+        // can manage accounts but never mint them from here.
+        Route::resource('users', UserController::class)->except(['show', 'create', 'store']);
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
         Route::resource('document-templates', DocumentTemplateController::class)->except(['show', 'destroy']);
     });

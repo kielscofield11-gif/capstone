@@ -13,6 +13,8 @@ class DocumentTemplateRenderer
         'sex', 'address', 'household', 'document_type', 'purpose', 'control_number', 'request_date',
         'issue_date', 'processing_days', 'fee', 'barangay_name', 'municipality', 'province',
         'signatory_name', 'signatory_position',
+        'height', 'weight', 'community_tax_no', 'community_tax_amount', 'valid_until', 'issue_place',
+        'birthplace', 'remarks',
     ];
 
     private function templateFor(DocumentRequest $request): DocumentTemplate
@@ -41,10 +43,20 @@ class DocumentTemplateRenderer
             'document_type' => $request->documentType?->name, 'purpose' => $request->purpose ?: 'a lawful purpose',
             'control_number' => $request->control_number, 'request_date' => $request->created_at?->format('F j, Y'),
             'issue_date' => ($request->released_date ?? now())->format('F j, Y'),
+            'issue_place' => $this->issuePlace(),
             'processing_days' => $request->documentType?->processing_days,
             'fee' => 'PHP '.number_format((float) $request->fee_amount, 2),
-            'barangay_name' => $template->barangay_name, 'municipality' => $template->municipality,
-            'province' => $template->province, 'signatory_name' => $template->signatory_name,
+            'height' => $resident?->height, 'weight' => $resident?->weight,
+            'community_tax_no' => $request->community_tax_no,
+            'community_tax_amount' => $request->community_tax_amount !== null ? '₱'.number_format((float) $request->community_tax_amount, 2) : null,
+            'valid_until' => $request->valid_until?->format('F j, Y'),
+            'birthplace' => $resident?->birthplace, 'remarks' => $request->remarks,
+            // The official clearance form prints the barangay identity even
+            // when the fallback template leaves these columns empty.
+            'barangay_name' => $template->barangay_name ?: config('app.barangay_name'),
+            'municipality' => $template->municipality ?: config('barangay.municipality'),
+            'province' => $template->province ?: config('barangay.province'),
+            'signatory_name' => $template->signatory_name,
             'signatory_position' => $template->signatory_position,
         ];
         $fields = ['title', 'header_line_1', 'header_line_2', 'header_line_3', 'office_name', 'opening_phrase', 'body', 'closing_text', 'footer_text'];
@@ -58,11 +70,21 @@ class DocumentTemplateRenderer
             'options' => collect(['show_control_number','show_fee','show_issue_date','show_resident_photo','show_logo'])
                 ->mapWithKeys(fn ($key) => [$key => (bool) $template->{$key}])->all(),
             'meta' => ['control_number' => (string) $request->control_number, 'fee' => (string) $values['fee'], 'issue_date' => (string) $values['issue_date']],
+            // Resolved placeholder values. The official Barangay Clearance form
+            // prints straight from these, so the issued snapshot keeps the exact
+            // data that was certified at release time.
+            'fields' => $values,
             'captured_at' => now()->toIso8601String(),
         ];
     }
 
     public function snapshot(DocumentRequest $request): array { return $this->render($request, null, false); }
+
+    private function issuePlace(): string
+    {
+        return collect([config('app.barangay_name'), config('barangay.municipality'), config('barangay.province')])
+            ->filter()->implode(', ');
+    }
 
     private function substitute(string $text, array $values): string
     {

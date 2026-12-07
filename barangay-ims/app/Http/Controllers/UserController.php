@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ClientProfile;
+use App\Models\Resident;
 use App\Models\User;
+use App\Notifications\ClientAccountApprovedNotification;
 use App\Traits\LogsAudit;
 use Illuminate\Http\Request;
 use App\Support\PasswordPolicy;
@@ -12,39 +15,35 @@ use Illuminate\Validation\Rule;
 class UserController extends Controller
 {
     use LogsAudit;
-    public function index()
+    public function index(Request $request)
     {
         $this->authorize('viewAny', User::class);
-        $users = User::latest()->paginate(10)->withQueryString();
-        return view('users.index', compact('users'));
-    }
-
-    public function create()
-    {
-        $this->authorize('create', User::class);
-        return view('users.create');
-    }
-
-    public function store(Request $request)
-    {
-        $this->authorize('create', User::class);
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|max:255|unique:users',
-            'password' => ['required', 'string', 'confirmed', PasswordPolicy::rule()],
-            'role' => ['required', Rule::in(User::ROLES)],
+        $request->validate([
+            'role' => 'nullable|in:secretary,captain,client',
+            'is_active' => 'nullable|in:0,1',
         ]);
 
-        $user = User::create($validated);
+        $query = User::latest();
 
-        $this->auditCreated($user, "Created user account {$user->name}");
+        if ($request->filled('role')) {
+            $query->where('role', $request->string('role'));
+        }
 
-        return redirect()->route('users.index')->with('success', 'User account created successfully.');
+        if ($request->filled('is_active')) {
+            $query->where('is_active', $request->boolean('is_active'));
+        }
+
+        $users = $query->paginate(10)->withQueryString();
+        $pendingClients = User::where('role', User::ROLE_CLIENT)->where('is_active', false)->count();
+        $roles = ['secretary' => 'Secretary', 'captain' => 'Barangay Captain', 'client' => 'Client (Resident)'];
+
+        return view('users.index', compact('users', 'pendingClients', 'roles'));
     }
 
     public function edit(User $user)
     {
         $this->authorize('update', $user);
+        $user->load(['clientProfile', 'resident']);
         return view('users.edit', compact('user'));
     }
 
@@ -54,15 +53,23 @@ class UserController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'role' => ['required', Rule::in(User::ROLES)],
+            'role' => ['required', Rule::in([...User::ROLES, User::ROLE_CLIENT])],
             'is_active' => 'boolean',
         ]);
 
         $validated['is_active'] = $request->boolean('is_active', $user->is_active);
 
+        // A client account must be tied to a resident record before it can
+        // sign in, otherwise it could see another resident's requests.
+        if ($validated['role'] === User::ROLE_CLIENT && $validated['is_active'] && ! $user->resident_id) {
+            return back()->with('error', 'Link a resident record to this client account before activating it.');
+        }
+
         if ($user->id === $request->user()->id && !$validated['is_active']) {
             return back()->with('error', 'You cannot deactivate your own account while signed in.');
         }
+
+        $wasActive = $user->is_active;
 
         if ($user->id === $request->user()->id && $validated['role'] !== $user->role) {
             return back()->with('error', 'You cannot change your own role. Ask another secretary to do it.');
@@ -101,6 +108,14 @@ class UserController extends Controller
             return back()->with('error', 'The last secretary must remain active and keep the Secretary role.');
         }
 
+        if (! $wasActive && $user->is_active && $user->isClient()) {
+            try {
+                $user->notify(new ClientAccountApprovedNotification());
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
         return redirect()->route('users.index')->with('success', 'User account updated successfully.');
     }
 
@@ -131,5 +146,134 @@ class UserController extends Controller
         }
 
         return redirect()->route('users.index')->with('success', 'User account deleted successfully.');
+    }
+
+    /**
+     * JSON search of residents not yet linked to a client account.
+     * Used by the resident-link picker on the client edit screen.
+     */
+    public function searchResidents(Request $request)
+    {
+        $this->authorize('viewAny', User::class);
+
+        $validated = $request->validate(['q' => 'nullable|string|max:100']);
+        $q = trim((string) ($validated['q'] ?? ''));
+
+        $linkedIds = User::whereNotNull('resident_id')->pluck('resident_id');
+
+        $residents = Resident::query()
+            ->whereNotIn('id', $linkedIds)
+            ->when($q !== '', function ($query) use ($q) {
+                $tokens = array_filter(preg_split('/\s+/', $q));
+                foreach ($tokens as $token) {
+                    $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $token);
+                    $query->where(function ($inner) use ($escaped) {
+                        $inner->where('first_name', 'like', "%{$escaped}%")
+                            ->orWhere('last_name', 'like', "%{$escaped}%")
+                            ->orWhere('middle_name', 'like', "%{$escaped}%");
+                    });
+                }
+            })
+            ->orderBy('last_name')
+            ->orderBy('first_name')
+            ->limit(10)
+            ->get(['id', 'first_name', 'middle_name', 'last_name', 'suffix', 'birth_date', 'purok']);
+
+        return response()->json($residents->map(fn (Resident $resident) => [
+            'id' => $resident->id,
+            'label' => $resident->full_name . ' — b. ' . ($resident->birth_date?->format('Y') ?? 'unknown') . ($resident->purok ? ' · ' . $resident->purok : ''),
+        ]));
+    }
+
+    public function linkResident(Request $request, User $user)
+    {
+        $this->authorize('update', $user);
+
+        if (! $user->isClient()) {
+            return back()->with('error', 'Only client accounts can be linked to a resident record.');
+        }
+
+        $validated = $request->validate([
+            'resident_id' => ['required', Rule::exists('residents', 'id')->whereNull('deleted_at')],
+        ]);
+
+        $alreadyLinked = User::where('resident_id', $validated['resident_id'])
+            ->where('id', '!=', $user->id)
+            ->exists();
+
+        if ($alreadyLinked) {
+            return back()->with('error', 'That resident is already linked to another account.');
+        }
+
+        $before = $this->auditSnapshot($user);
+        $user->update(['resident_id' => $validated['resident_id']]);
+        $resident = Resident::find($validated['resident_id']);
+        $this->auditUpdated($user, $before, "Linked client account {$user->email} to resident {$resident?->full_name}", 'resident_linked');
+
+        return back()->with('success', 'Resident record linked to the account.');
+    }
+
+    public function unlinkResident(Request $request, User $user)
+    {
+        $this->authorize('update', $user);
+
+        if (! $user->isClient()) {
+            return back()->with('error', 'Only client accounts can be unlinked.');
+        }
+
+        if ($user->is_active) {
+            return back()->with('error', 'Deactivate the account before unlinking its resident record.');
+        }
+
+        $before = $this->auditSnapshot($user);
+        $user->update(['resident_id' => null]);
+        $this->auditUpdated($user, $before, "Unlinked resident record from client account {$user->email}", 'resident_unlinked');
+
+        return back()->with('success', 'Resident record unlinked.');
+    }
+
+    /**
+     * Create a resident record from the client's application and link it to
+     * their account. Used when no existing resident record matches.
+     */
+    public function createResidentFromApplication(Request $request, User $user)
+    {
+        $this->authorize('update', $user);
+
+        if (! $user->isClient()) {
+            return back()->with('error', 'Only client accounts carry an application.');
+        }
+
+        if ($user->resident_id) {
+            return back()->with('error', 'This account is already linked to a resident record.');
+        }
+
+        /** @var ClientProfile|null $profile */
+        $profile = $user->clientProfile()->first();
+
+        if (! $profile) {
+            return back()->with('error', 'No application on file for this account. Link an existing resident instead.');
+        }
+
+        DB::transaction(function () use ($user, $profile, $request) {
+            $resident = Resident::create([
+                'first_name' => $profile->first_name,
+                'middle_name' => $profile->middle_name,
+                'last_name' => $profile->last_name,
+                'suffix' => $profile->suffix,
+                'gender' => $profile->gender,
+                'birth_date' => $profile->birth_date,
+                'civil_status' => $profile->civil_status,
+                'phone' => $profile->phone,
+                'purok' => $profile->purok,
+                'street_address' => $profile->street_address,
+                'created_by' => $request->user()->id,
+            ]);
+
+            $user->update(['resident_id' => $resident->id]);
+            $this->auditCreated($resident, "Created resident record {$resident->full_name} from client application {$user->email}");
+        });
+
+        return back()->with('success', 'Resident record created from the application and linked to the account.');
     }
 }

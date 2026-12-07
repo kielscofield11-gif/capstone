@@ -11,7 +11,10 @@ class User extends Authenticatable
 
     public const ROLE_SECRETARY = 'secretary';
     public const ROLE_CAPTAIN = 'captain';
+    public const ROLE_CLIENT = 'client';
 
+    // Staff roles only. Clients (self-service residents) are deliberately
+    // excluded so every staff policy/gate rejects them by default.
     public const ROLES = [
         self::ROLE_SECRETARY,
         self::ROLE_CAPTAIN,
@@ -32,6 +35,7 @@ class User extends Authenticatable
         'password',
         'role',
         'is_active',
+        'resident_id',
     ];
 
     protected $hidden = [
@@ -50,11 +54,27 @@ class User extends Authenticatable
         return in_array($this->role, $roles);
     }
 
+    public function resident()
+    {
+        return $this->belongsTo(Resident::class);
+    }
+
+    public function clientProfile()
+    {
+        return $this->hasOne(ClientProfile::class);
+    }
+
+    public function isClient(): bool
+    {
+        return $this->role === self::ROLE_CLIENT;
+    }
+
     public function getRoleLabelAttribute(): string
     {
         return match ($this->role) {
             self::ROLE_SECRETARY => 'Secretary',
             self::ROLE_CAPTAIN => 'Barangay Captain',
+            self::ROLE_CLIENT => 'Client',
             default => ucfirst((string) $this->role),
         };
     }

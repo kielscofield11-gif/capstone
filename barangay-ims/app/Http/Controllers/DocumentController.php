@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\DocumentRequest;
 use App\Models\DocumentType;
 use App\Models\Resident;
+use App\Models\User;
 use App\Traits\LogsAudit;
-use App\Services\NumberSequenceService;
+use App\Services\DocumentRequestService;
 use App\Services\DocumentTemplateRenderer;
+use App\Notifications\DocumentRequestStatusNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -77,23 +79,16 @@ class DocumentController extends Controller
         $validated = $request->validate([
             'resident_id' => ['required', Rule::exists('residents', 'id')->whereNull('deleted_at')],
             'document_type_id' => ['required', Rule::exists('document_types', 'id')->where('is_active', true)],
-            'purpose' => 'nullable|string|max:2000',
+            'purpose' => 'required|string|max:2000',
+            'community_tax_no' => 'nullable|string|max:100',
+            'community_tax_amount' => 'nullable|numeric|min:0|max:9999999.99|decimal:0,2',
+            'valid_until' => 'nullable|date',
             'remarks' => 'nullable|string|max:2000',
             'fee_amount' => 'nullable|numeric|min:0|max:9999999.99|decimal:0,2',
         ]);
 
-        $documentType = DocumentType::findOrFail($validated['document_type_id']);
-
-        $document = DB::transaction(function () use ($validated, $documentType) {
-            $year = now()->year;
-            $validated['control_number'] = app(NumberSequenceService::class)->nextFormatted(
-                'document_control', 'DC', $year,
-                fn () => $this->historicalMaximum(DocumentRequest::query()->whereYear('created_at', $year)->pluck('control_number'), 'DC', $year)
-            );
-            $validated['fee_amount'] = $validated['fee_amount'] ?? $documentType->fee_amount;
-            $validated['requested_by'] = Auth::id();
-            return DocumentRequest::create($validated);
-        });
+        $validated['requested_by'] = Auth::id();
+        $document = app(DocumentRequestService::class)->create($validated);
 
         $this->auditCreated($document, "Created document request {$document->control_number}");
 
@@ -111,27 +106,6 @@ class DocumentController extends Controller
         ]);
 
         return view('documents.show', compact('document'));
-    }
-
-    public function destroy(DocumentRequest $document)
-    {
-        $this->authorize('delete', $document);
-
-        if (in_array($document->status, ['approved', 'released'], true)) {
-            return back()->with('error', 'Approved or released documents cannot be deleted to preserve history.');
-        }
-
-        $number = $document->control_number;
-        $before = $this->auditSnapshot($document);
-        try {
-            $document->delete();
-        } catch (\Illuminate\Database\QueryException) {
-            return back()->with('error', 'Cannot delete document due to linked records.');
-        }
-
-        $this->auditDeleted($document, $before, "Deleted document request {$number}");
-
-        return redirect()->route('documents.index')->with('success', 'Document request deleted successfully.');
     }
 
     public function approve(DocumentRequest $document)
@@ -160,6 +134,8 @@ class DocumentController extends Controller
         if (! $result) {
             return back()->with('error', 'Only pending documents can be approved.');
         }
+
+        $this->notifyClientOfStatusChange($document, 'approved');
 
         return back()->with('success', 'Document request approved.');
     }
@@ -201,6 +177,8 @@ class DocumentController extends Controller
             return back()->with('error', 'Only approved documents can be released.');
         }
 
+        $this->notifyClientOfStatusChange($document, 'released');
+
         return back()->with('success', 'Document marked as released.');
     }
 
@@ -234,17 +212,23 @@ class DocumentController extends Controller
             return back()->with('success', 'Document request is already cancelled.');
         }
 
+        $this->notifyClientOfStatusChange($document, 'cancelled');
+
         return back()->with('success', 'Document request cancelled.');
     }
 
-    private function historicalMaximum($numbers, string $prefix, int $year): int
+    private function notifyClientOfStatusChange(DocumentRequest $document, string $event): void
     {
-        $maximum = 0;
-        foreach ($numbers as $number) {
-            if (preg_match('/^'.preg_quote($prefix, '/').'-'.$year.'-(\d+)$/', (string) $number, $matches)) {
-                $maximum = max($maximum, (int) $matches[1]);
+        try {
+            $client = User::where('resident_id', $document->resident_id)
+                ->where('is_active', true)
+                ->first();
+
+            if ($client) {
+                $client->notify(new DocumentRequestStatusNotification($event, $document));
             }
+        } catch (\Throwable $e) {
+            report($e);
         }
-        return $maximum;
     }
 }

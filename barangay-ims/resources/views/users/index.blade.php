@@ -5,12 +5,42 @@
 
 @section('content')
 <div class="bg-white rounded-xl shadow-sm border border-gray-100">
+    @if($pendingClients > 0)
+        <div class="px-4 md:px-5 pt-4">
+            <a href="{{ route('users.index', ['role' => 'client', 'is_active' => '0']) }}" class="flex items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 hover:bg-amber-100 transition-colors">
+                <svg class="w-5 h-5 shrink-0 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+                <span><strong>{{ $pendingClients }}</strong> resident application{{ $pendingClients === 1 ? '' : 's' }} awaiting approval.</span>
+            </a>
+        </div>
+    @endif
+
     <div class="p-4 md:p-5 border-b border-gray-100 flex flex-wrap gap-3 justify-between items-center">
-        <p class="text-sm text-gray-500">Manage system user accounts</p>
-        <a href="{{ route('users.create') }}" class="inline-flex items-center gap-1.5 bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-emerald-700 focus:ring-4 focus:ring-emerald-200 transition-all">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-            New User
-        </a>
+        <form method="GET" action="{{ route('users.index') }}" class="flex flex-wrap items-center gap-2">
+            <div>
+                <label for="role" class="sr-only">Role</label>
+                <select name="role" id="role" class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" onchange="this.form.submit()">
+                    <option value="">All roles</option>
+                    @foreach($roles as $value => $label)
+                        <option value="{{ $value }}" @selected(request('role') === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label for="is_active" class="sr-only">Status</label>
+                <select name="is_active" id="is_active" class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" onchange="this.form.submit()">
+                    <option value="">All statuses</option>
+                    <option value="1" @selected(request('is_active') === '1')>Active</option>
+                    <option value="0" @selected(request('is_active') === '0')>Inactive / Pending</option>
+                </select>
+            </div>
+            @if(request('role') || request('is_active') !== null)
+                <a href="{{ route('users.index') }}" class="text-sm text-gray-500 hover:text-gray-700 underline">Clear filters</a>
+            @endif
+        </form>
+        <p class="text-xs text-gray-500 max-w-xs">
+            Residents create their own accounts through public self-registration.
+            This screen reviews and approves them; accounts are not created here.
+        </p>
     </div>
 
     <div class="responsive-table" tabindex="0" role="region" aria-label="Users table">
@@ -39,15 +69,23 @@
                         </td>
                         <td class="px-4 md:px-5 py-3 text-gray-600 hidden sm:table-cell">{{ $user->email }}</td>
                         <td class="px-4 md:px-5 py-3">
-                            <span class="inline-flex items-center text-xs px-2.5 py-1 rounded-full font-medium capitalize {{ $user->role == 'secretary' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-gray-50 text-gray-700 border border-gray-200' }}">
+                            <span class="inline-flex items-center text-xs px-2.5 py-1 rounded-full font-medium
+                                {{ $user->role === 'secretary' ? 'bg-blue-50 text-blue-700 border border-blue-200' : ($user->role === 'client' ? 'bg-violet-50 text-violet-700 border border-violet-200' : 'bg-gray-50 text-gray-700 border border-gray-200') }}">
                                 {{ $user->role_label }}
                             </span>
                         </td>
                         <td class="px-4 md:px-5 py-3">
-                            <span class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full font-medium {{ $user->is_active ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200' }}">
-                                <span class="w-1.5 h-1.5 rounded-full {{ $user->is_active ? 'bg-emerald-500' : 'bg-red-500' }}"></span>
-                                {{ $user->is_active ? 'Active' : 'Inactive' }}
-                            </span>
+                            @if($user->role === 'client' && ! $user->is_active)
+                                <span class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                    Pending approval
+                                </span>
+                            @else
+                                <span class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full font-medium {{ $user->is_active ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200' }}">
+                                    <span class="w-1.5 h-1.5 rounded-full {{ $user->is_active ? 'bg-emerald-500' : 'bg-red-500' }}"></span>
+                                    {{ $user->is_active ? 'Active' : 'Inactive' }}
+                                </span>
+                            @endif
                         </td>
                         <td class="px-4 md:px-5 py-3 text-gray-600 hidden md:table-cell">{{ $user->created_at->format('M d, Y') }}</td>
                         <td class="px-4 md:px-5 py-3 text-right">

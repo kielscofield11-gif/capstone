@@ -21,6 +21,8 @@ class Resident extends Model
         'occupation',
         'nationality',
         'blood_type',
+        'height',
+        'weight',
         'phone',
         'email',
         // Legacy: existing rows may have photo_path (shown read-only in

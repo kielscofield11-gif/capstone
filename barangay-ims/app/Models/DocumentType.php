@@ -6,6 +6,12 @@ use Illuminate\Database\Eloquent\Model;
 
 class DocumentType extends Model
 {
+    /**
+     * The document type whose generated output uses the official barangay
+     * clearance form layout (thumbmarks, dual signatories, etc.).
+     */
+    public const CLEARANCE_TYPE_NAME = 'Barangay Clearance';
+
     protected $fillable = [
         'name',
         'description',
@@ -28,4 +34,9 @@ class DocumentType extends Model
     }
 
     public function documentTemplate() { return $this->belongsTo(DocumentTemplate::class); }
+
+    public function isBarangayClearance(): bool
+    {
+        return $this->name === self::CLEARANCE_TYPE_NAME;
+    }
 }

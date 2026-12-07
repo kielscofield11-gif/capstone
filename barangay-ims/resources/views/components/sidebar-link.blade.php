@@ -1,4 +1,4 @@
-@props(['route', 'icon' => '', 'label' => '', 'extra' => ''])
+@props(['route', 'icon' => '', 'label' => '', 'extra' => '', 'badge' => 0])
 
 @php
     $isActive = request()->routeIs($route);
@@ -14,7 +14,9 @@
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="{{ $icon }}"/>
     </svg>
     <span>{{ $label }}</span>
-    @if($isActive)
+    @if($badge > 0)
+        <span class="ml-auto inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-amber-400 text-brand-950 text-xs font-bold" title="{{ $badge }} pending">{{ $badge > 99 ? '99+' : $badge }}</span>
+    @elseif($isActive)
         <span class="ml-auto w-1.5 h-1.5 rounded-full bg-brand-300"></span>
     @endif
 </a>

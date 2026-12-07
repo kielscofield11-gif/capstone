@@ -28,6 +28,8 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <x-input-field name="birth_date" label="Birth Date" type="date" :required="true" value="{{ old('birth_date', $resident->birth_date->format('Y-m-d')) }}" />
                 <x-input-field name="birthplace" label="Birthplace" placeholder="City/Municipality" value="{{ old('birthplace', $resident->birthplace) }}" />
+                <x-input-field name="height" label="Height" placeholder="e.g. 168 cm / 5'6"" value="{{ old('height', $resident->height) }}" />
+                <x-input-field name="weight" label="Weight" placeholder="e.g. 62 kg" value="{{ old('weight', $resident->weight) }}" />
                 <x-input-field name="gender" label="Gender" type="select" :required="true" value="{{ old('gender', $resident->gender) }}" :options="['male' => 'Male', 'female' => 'Female', 'other' => 'Other']" />
                 <x-input-field name="civil_status" label="Civil Status" type="select" :required="true" value="{{ old('civil_status', $resident->civil_status) }}" :options="['single' => 'Single', 'married' => 'Married', 'widowed' => 'Widowed', 'separated' => 'Separated']" />
             </div>
@@ -44,7 +46,7 @@
                 Contact Information
             </h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <x-input-field name="phone" label="Phone" placeholder="09XX-XXX-XXXX" value="{{ old('phone', $resident->phone) }}" />
+                <x-input-field name="phone" label="Phone" :required="true" placeholder="09XX-XXX-XXXX" value="{{ old('phone', $resident->phone) }}" />
                 <x-input-field name="email" label="Email" type="email" placeholder="juandelacruz@email.com" value="{{ old('email', $resident->email) }}" />
             </div>
         </div>
@@ -55,8 +57,8 @@
                 Address
             </h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <x-input-field name="purok" label="Purok" placeholder="Purok 1" value="{{ old('purok', $resident->purok) }}" />
-                <x-input-field name="street_address" label="Street Address" placeholder="123 Rizal St." value="{{ old('street_address', $resident->street_address) }}" />
+                <x-input-field name="purok" label="Purok" :required="true" placeholder="Purok 1" value="{{ old('purok', $resident->purok) }}" />
+                <x-input-field name="street_address" label="Street Address" :required="true" placeholder="123 Rizal St." value="{{ old('street_address', $resident->street_address) }}" />
             </div>
         </div>
 

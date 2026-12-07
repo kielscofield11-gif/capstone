@@ -1,0 +1,1 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Barangay Clearance {{ $document->control_number }}</title><style>@page{margin:11mm 15mm 10mm}body{margin:0}@include('documents.partials.clearance-styles')</style></head><body>@include('documents.clearance-paper', ['isPdf' => true, 'rendered' => $rendered, 'document' => $document])</body></html>

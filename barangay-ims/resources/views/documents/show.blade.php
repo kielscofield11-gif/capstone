@@ -54,6 +54,23 @@
                 </div>
                 @endif
 
+                @if($document->community_tax_no !== null || $document->community_tax_amount !== null || $document->valid_until)
+                <dl class="mt-4 grid grid-cols-1 min-[390px]:grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-4 text-sm break-anywhere">
+                    @if($document->community_tax_no !== null || $document->community_tax_amount !== null)
+                    <div>
+                        <dt class="text-gray-500 text-xs">Comm. Tax</dt>
+                        <dd class="font-medium text-gray-900">{{ $document->community_tax_no ?? 'No CTC no.' }}{{ $document->community_tax_amount !== null ? ' · ₱'.number_format($document->community_tax_amount, 2) : '' }}</dd>
+                    </div>
+                    @endif
+                    @if($document->valid_until)
+                    <div>
+                        <dt class="text-gray-500 text-xs">Validity</dt>
+                        <dd class="font-medium text-gray-900">Valid until {{ $document->valid_until->format('M d, Y') }}</dd>
+                    </div>
+                    @endif
+                </dl>
+                @endif
+
                 @if($document->remarks)
                 <div class="mt-4">
                     <dt class="text-gray-500 text-xs mb-1">Remarks</dt>
@@ -131,15 +148,7 @@
                     </form>
                     @endcan
                 @endif
-            @if(!in_array($document->status, ['approved', 'released'], true))
-            @can('delete', $document)
-            <button type="button" onclick="openModal_deleteModal('{{ route('documents.destroy', $document) }}')" class="inline-flex w-full items-center justify-center gap-2 px-4 py-2 border border-red-200 text-red-600 rounded-lg text-sm font-medium hover:bg-red-50 transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                Delete Request
-            </button>
-            @endcan
-            @endif
-        </div>
+            </div>
     </div>
 </div>
 @endsection

@@ -11,6 +11,9 @@ class DocumentRequest extends Model
         'resident_id',
         'document_type_id',
         'purpose',
+        'community_tax_no',
+        'community_tax_amount',
+        'valid_until',
         'remarks',
         'status',
         'fee_amount',
@@ -24,7 +27,9 @@ class DocumentRequest extends Model
 
     protected $casts = [
         'fee_amount' => 'decimal:2',
+        'community_tax_amount' => 'decimal:2',
         'approved_date' => 'date',
+        'valid_until' => 'date',
         'released_date' => 'date',
         'issued_document_snapshot' => 'array',
         'issued_at' => 'datetime',

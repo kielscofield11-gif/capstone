@@ -84,9 +84,8 @@
                     Sign In
                 </button>
 
-                <div class="mt-4 text-center">
-                    <span class="text-sm text-gray-500">Don't have an account?</span>
-                    <a href="{{ route('register') }}" class="text-sm text-brand-600 hover:text-brand-800 font-medium ml-1">Create one</a>
+                <div class="mt-4 text-center space-y-1.5">
+                    <p class="text-sm text-gray-500">Barangay resident? <a href="{{ route('portal.register') }}" class="text-brand-600 hover:text-brand-800 font-medium">Register for a resident account</a></p>
                 </div>
 
             </form>

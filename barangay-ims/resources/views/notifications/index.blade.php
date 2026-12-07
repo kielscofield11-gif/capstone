@@ -1,10 +1,11 @@
-@extends('layouts.app')
+@php($isClient = auth()->user()?->role === \App\Models\User::ROLE_CLIENT)
+@extends($isClient ? 'layouts.client' : 'layouts.app')
 @section('title', 'Notifications')
 @section('header', 'Notifications')
 @section('content')
 <div class="max-w-3xl mx-auto bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
     <div class="px-5 py-4 border-b flex flex-wrap items-center justify-between gap-3">
-        <h3 class="font-semibold text-gray-900">Operational reminders</h3>
+        <h3 class="font-semibold text-gray-900">{{ $isClient ? 'Your notifications' : 'Operational reminders' }}</h3>
         <form method="POST" action="{{ route('notifications.read-all') }}">@csrf @method('PATCH')<button class="min-h-11 px-3 text-sm font-medium text-brand-700 hover:underline">Mark all as read</button></form>
     </div>
     <div class="divide-y divide-gray-100">

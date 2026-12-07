@@ -7,6 +7,7 @@ use App\Models\Resident;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
@@ -70,6 +71,9 @@ class ExampleTest extends TestCase
             'birth_date' => '1985-01-01',
             'gender' => 'female',
             'civil_status' => 'single',
+            'phone' => '09171234567',
+            'purok' => 'Purok 1',
+            'street_address' => '1 Rizal St.',
             'household_id' => $household->id,
             'is_household_head' => '1',
         ])->assertSessionHasErrors('is_household_head');
@@ -93,6 +97,9 @@ class ExampleTest extends TestCase
             'birth_date' => '1980-01-01',
             'gender' => 'male',
             'civil_status' => 'single',
+            'phone' => '09171234567',
+            'purok' => 'Purok 1',
+            'street_address' => '1 Rizal St.',
             'is_household_head' => '1',
         ])->assertSessionHasErrors('household_id');
 
@@ -116,6 +123,9 @@ class ExampleTest extends TestCase
             'birth_date' => '1980-01-01',
             'gender' => 'male',
             'civil_status' => 'single',
+            'phone' => '09171234567',
+            'purok' => 'Purok 1',
+            'street_address' => '1 Rizal St.',
             'household_id' => $household->id,
             'is_household_head' => '1',
         ])->assertRedirect('/residents');
@@ -155,6 +165,9 @@ class ExampleTest extends TestCase
             'birth_date' => '1980-01-01',
             'gender' => 'male',
             'civil_status' => 'single',
+            'phone' => '09171234567',
+            'purok' => 'Purok 1',
+            'street_address' => '1 Rizal St.',
         ])->assertRedirect('/residents');
 
         $this->assertDatabaseHas('residents', [
@@ -167,18 +180,65 @@ class ExampleTest extends TestCase
         ]);
     }
 
-    public function test_self_registered_account_is_inactive(): void
+    public function test_resident_self_registered_account_is_inactive_until_approved(): void
     {
-        $response = $this->post('/register', [
-            'name' => 'New Account',
-            'email' => 'captain@example.com',
+        $response = $this->post('/portal/register', [
+            'first_name' => 'Juan',
+            'last_name' => 'Dela Cruz',
+            'gender' => 'male',
+            'birth_date' => '1990-05-10',
+            'civil_status' => 'single',
+            'phone' => '09171234567',
+            'purok' => 'Purok 2',
+            'street_address' => '123 Mabini St',
+            'email' => 'resident@example.com',
             'password' => 'ValidPass1!',
             'password_confirmation' => 'ValidPass1!',
         ]);
 
-        $response->assertRedirect('/login');
-        $this->assertDatabaseHas('users', ['email' => 'captain@example.com', 'role' => 'captain', 'is_active' => false]);
+        $response->assertRedirect(route('login'));
+        $this->assertDatabaseHas('users', ['email' => 'resident@example.com', 'role' => 'client', 'is_active' => false]);
         $this->assertGuest();
+    }
+
+    public function test_staff_cannot_create_user_accounts(): void
+    {
+        $secretary = User::create([
+            'name' => 'Secretary',
+            'email' => 'secretary-create@example.com',
+            'password' => bcrypt('password123'),
+            'role' => 'secretary',
+            'is_active' => true,
+        ]);
+
+        // Residents register their own accounts, so the staff-side create
+        // and store routes must not exist at all.
+        $this->assertFalse(Route::has('users.create'));
+        $this->assertFalse(Route::has('users.store'));
+
+        // /users/create still matches the users/{user} route, which only
+        // accepts PUT/PATCH/DELETE, so a GET is method-not-allowed.
+        $this->actingAs($secretary)
+            ->get('/users/create')
+            ->assertStatus(405);
+
+        $this->actingAs($secretary)
+            ->post('/users', [
+                'name' => 'Sneaky Account',
+                'email' => 'sneaky@example.com',
+                'password' => 'ValidPass1!',
+                'password_confirmation' => 'ValidPass1!',
+                'role' => 'secretary',
+            ])
+            ->assertStatus(405);
+
+        $this->assertDatabaseMissing('users', ['email' => 'sneaky@example.com']);
+    }
+
+    public function test_generic_staff_registration_route_is_gone(): void
+    {
+        $this->assertFalse(Route::has('register'));
+        $this->get('/register')->assertNotFound();
     }
 
     public function test_inactive_user_cannot_authenticate(): void
@@ -212,5 +272,52 @@ class ExampleTest extends TestCase
         $this->actingAs($user)
             ->get('/dashboard')
             ->assertOk();
+    }
+
+    public function test_captain_cannot_open_dashboard(): void
+    {
+        $user = User::create([
+            'name' => 'Captain',
+            'email' => 'captain@example.com',
+            'password' => bcrypt('password123'),
+            'role' => 'captain',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($user)
+            ->get('/dashboard')
+            ->assertForbidden();
+    }
+
+    public function test_secretary_is_redirected_to_dashboard_after_login(): void
+    {
+        User::create([
+            'name' => 'Secretary',
+            'email' => 'secretary-login@example.com',
+            'password' => bcrypt('password123'),
+            'role' => 'secretary',
+            'is_active' => true,
+        ]);
+
+        $this->post('/login', [
+            'email' => 'secretary-login@example.com',
+            'password' => 'password123',
+        ])->assertRedirect(route('dashboard'));
+    }
+
+    public function test_captain_is_redirected_to_reports_after_login(): void
+    {
+        User::create([
+            'name' => 'Captain',
+            'email' => 'captain-login@example.com',
+            'password' => bcrypt('password123'),
+            'role' => 'captain',
+            'is_active' => true,
+        ]);
+
+        $this->post('/login', [
+            'email' => 'captain-login@example.com',
+            'password' => 'password123',
+        ])->assertRedirect(route('reports.index'));
     }
 }

@@ -126,8 +126,10 @@ php artisan optimize
 
 - `GET https://your-host/up` returns a successful health response.
 - `php artisan migrate:status` reports no pending migrations.
-- Log in with each role, open the dashboard, create a resident, generate a
-  document PDF, and run an export.
+- Log in as the secretary (lands on the dashboard), as the captain (lands on
+  reports; `/dashboard` is denied), and as a client (lands on the resident
+  portal dashboard at `/portal`). Then create a resident, generate a document
+  PDF, and run an export.
 - Check that `storage/logs/` is writable and that uploaded logos and resident
   photos are served from `/storage/...`.
 

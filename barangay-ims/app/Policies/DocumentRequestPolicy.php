@@ -7,9 +7,16 @@ use App\Models\User;
 
 class DocumentRequestPolicy extends CoreRecordPolicy
 {
-    // Document requests have no edit route: once recorded they move through
-    // their status flow, and a mistake is fixed by cancelling and recreating.
+    // Document requests have no edit or delete route: once recorded they move
+    // through their status flow, and a mistake is fixed by cancelling and
+    // recreating. A hard delete would erase the audit trail, so it is refused
+    // outright for every role.
     public function update(User $user, mixed $model): bool
+    {
+        return false;
+    }
+
+    public function delete(User $user, mixed $model): bool
     {
         return false;
     }

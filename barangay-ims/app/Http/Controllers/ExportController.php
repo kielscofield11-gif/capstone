@@ -169,12 +169,4 @@ class ExportController extends Controller
         return $pdf->download('documents-report.pdf');
     }
 
-    public function clearancePdf(Resident $resident)
-    {
-        Gate::authorize('view-reports');
-        Gate::authorize('view', $resident);
-        $resident->load('household');
-        $pdf = Pdf::loadView('exports.clearance-pdf', compact('resident'))->setPaper('a4', 'portrait');
-        return $pdf->download("clearance-{$resident->id}.pdf");
     }
-}
