@@ -11,6 +11,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Wasmer Edge (and other reverse proxies/CDNs) terminate HTTPS and
+        // forward the original scheme. Trust the proxy headers so generated
+        // URLs and redirects stay HTTPS.
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias([
             'role' => \App\Http\Middleware\CheckRole::class,
             'active' => \App\Http\Middleware\EnsureAccountIsActive::class,

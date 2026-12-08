@@ -23,7 +23,11 @@ return [
             'url' => env('DB_URL'),
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '3306'),
-            'database' => env('DB_DATABASE', 'barangay_ims'),
+            // Wasmer Edge injects the database name as DB_NAME instead of
+            // Laravel's DB_DATABASE. Prefer DB_NAME when it is present so a
+            // stale DB_DATABASE value cannot point at the wrong database;
+            // other hosts keep using DB_DATABASE.
+            'database' => env('DB_NAME', env('DB_DATABASE', 'barangay_ims')),
             'username' => env('DB_USERNAME', 'root'),
             'password' => env('DB_PASSWORD', ''),
             'unix_socket' => env('DB_SOCKET', ''),
@@ -35,7 +39,13 @@ return [
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+                // Wasmer Edge terminates the database connection with a
+                // certificate signed by a private CA. Set
+                // MYSQL_ATTR_SSL_VERIFY_SERVER_CERT=false there so PDO uses
+                // TLS without trying to verify that private chain. Keep the
+                // key when the value is false (array_filter drops false).
+                PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => env('MYSQL_ATTR_SSL_VERIFY_SERVER_CERT'),
+            ], fn ($value) => $value !== null) : [],
         ],
     ],
 
