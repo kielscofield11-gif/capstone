@@ -38,6 +38,10 @@ class DocumentRequestPolicy extends CoreRecordPolicy
 
     public function render(User $user, DocumentRequest $document): bool
     {
-        return $this->view($user, $document) && $user->hasAnyRole(User::DOCUMENT_PROCESSORS);
+        // A cancelled request must not produce an official-looking document:
+        // the renderer dates non-released documents with today's date.
+        return $document->status !== 'cancelled'
+            && $this->view($user, $document)
+            && $user->hasAnyRole(User::DOCUMENT_PROCESSORS);
     }
 }

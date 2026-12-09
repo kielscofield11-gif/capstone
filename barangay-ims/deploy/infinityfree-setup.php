@@ -1,22 +1,26 @@
 <?php
 
 /**
- * TEMPORARY InfinityFree setup runner. Delete this file from the web root
- * immediately after use.
+ * TEMPORARY setup runner for hosts with no SSH or CLI access (InfinityFree,
+ * Wasmer Edge, and similar shared/PaaS hosts). This file is NOT tracked in the
+ * deployable web root; copy it in only when needed and delete it right after.
  *
- * Shared hosts like InfinityFree have no SSH and no CLI, so `php artisan
- * migrate` cannot be run on the server. This script applies migrations (and
- * optionally the seeder) through the browser instead.
+ * Shared hosts have no CLI, so `php artisan migrate` cannot run on the
+ * server. This script applies migrations (and optionally the seeder) through
+ * the browser instead.
  *
  * Usage:
- *   1. Set SETUP_TOKEN to a long random value in the server .env.
+ *   1. Set SETUP_TOKEN to a long random value in the server environment
+ *      (InfinityFree: the server .env; Wasmer: app Settings -> Environment Vars).
  *   2. Copy this file into the web root, next to index.php:
- *        htdocs/setup.php
+ *        htdocs/setup.php          (InfinityFree)
+ *        public/setup.php          (Wasmer Edge / Laravel)
  *   3. Open https://<your-host>/setup.php?token=<SETUP_TOKEN>
  *   4. First run only: add &seed=1 to create the initial accounts, then
- *      remove the SEED_* passwords from .env.
- *   5. DELETE htdocs/setup.php right away. Never leave it on the server:
- *      anyone with the URL can reset the seeded account passwords.
+ *      remove the SEED_* passwords from the environment.
+ *   5. DELETE setup.php right away (or clear SETUP_TOKEN and redeploy).
+ *      Never leave a usable token on the server: anyone with the URL can
+ *      reset the seeded account passwords.
  *
  * If the request times out (free hosts cap execution time), simply reload the
  * page: pending migrations resume, and the seeder uses updateOrCreate.
@@ -94,4 +98,4 @@ if ($runSeed) {
 }
 
 echo "\nDone.\n";
-echo "IMPORTANT: delete setup.php from the web root now (htdocs/setup.php).\n";
+echo "IMPORTANT: delete setup.php from the web root now.\n";

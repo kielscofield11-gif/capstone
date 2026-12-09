@@ -23,11 +23,13 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
 
 // Shared-host scheduler trigger (InfinityFree has no cron). Disabled unless a
-// token is configured; see config/deploy.php and DEPLOY_INFINITYFREE.md.
+// token is configured; see config/deploy.php and the README section
+// "Shared hosts without CLI".
 Route::get('/scheduler/run', function (Illuminate\Http\Request $request) {
     $token = (string) config('deploy.scheduler_token');
+    $provided = $request->query('token');
 
-    if ($token === '' || ! hash_equals($token, (string) $request->query('token'))) {
+    if ($token === '' || ! is_string($provided) || ! hash_equals($token, $provided)) {
         abort(404);
     }
 

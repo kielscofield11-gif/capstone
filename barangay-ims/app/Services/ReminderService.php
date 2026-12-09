@@ -23,8 +23,11 @@ class ReminderService
                 return;
             }
 
+            // Match the portal's expected-release calculation exactly
+            // (created_at + processing days, time of day included); dropping
+            // startOfDay() flagged requests overdue hours too early.
             $dueDate = $request->documentType?->processing_days !== null
-                ? $request->created_at->copy()->startOfDay()->addDays($request->documentType->processing_days)
+                ? $request->created_at->copy()->addDays($request->documentType->processing_days)
                 : null;
             $category = $dueDate && $date->greaterThanOrEqualTo($dueDate) ? 'document_overdue' : 'document_pending';
             $title = $category === 'document_overdue' ? 'Document request needs attention' : 'Pending document request';

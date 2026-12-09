@@ -1,19 +1,19 @@
 <?php
 
 /**
- * TEMPORARY setup runner for hosts that have no SSH or CLI access
- * (InfinityFree, Wasmer Edge, and similar shared/PaaS hosts). Delete this
- * file from the web root immediately after use.
+ * TEMPORARY setup runner for hosts with no SSH or CLI access (InfinityFree,
+ * Wasmer Edge, and similar shared/PaaS hosts). This file is NOT tracked in the
+ * deployable web root; copy it in only when needed and delete it right after.
  *
- * Shared hosts like InfinityFree have no SSH and no CLI, so `php artisan
- * migrate` cannot be run on the server. This script applies migrations (and
- * optionally the seeder) through the browser instead.
+ * Shared hosts have no CLI, so `php artisan migrate` cannot run on the
+ * server. This script applies migrations (and optionally the seeder) through
+ * the browser instead.
  *
  * Usage:
  *   1. Set SETUP_TOKEN to a long random value in the server environment
- *      (Wasmer: app Settings -> Environment Vars; shared hosts: .env).
+ *      (InfinityFree: the server .env; Wasmer: app Settings -> Environment Vars).
  *   2. Copy this file into the web root, next to index.php:
- *        htdocs/setup.php          (shared hosts)
+ *        htdocs/setup.php          (InfinityFree)
  *        public/setup.php          (Wasmer Edge / Laravel)
  *   3. Open https://<your-host>/setup.php?token=<SETUP_TOKEN>
  *   4. First run only: add &seed=1 to create the initial accounts, then
@@ -98,4 +98,4 @@ if ($runSeed) {
 }
 
 echo "\nDone.\n";
-echo "IMPORTANT: delete setup.php (or clear SETUP_TOKEN) now.\n";
+echo "IMPORTANT: delete setup.php from the web root now.\n";

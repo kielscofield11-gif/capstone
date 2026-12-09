@@ -1,0 +1,31 @@
+# Wasmer Edge app configuration for Barangay IMS.
+# Secrets (APP_KEY, SETUP_TOKEN, SCHEDULER_TOKEN, SEED_*_PASSWORD) are NOT
+# stored here — set them in the Wasmer dashboard under
+# App -> Settings -> Environment Variables (see .env.production).
+kind: wasmer.io/App.v0
+name: brgyconception
+owner: kielscofield11
+package: .
+
+capabilities:
+  # Provisions the managed MySQL database and injects DB_HOST, DB_PORT,
+  # DB_NAME, DB_USERNAME, DB_PASSWORD into the app environment.
+  database:
+    engine: mysql
+
+# Apps with a database must pin exactly one region, and databases only
+# exist in fr-roub1.
+locality:
+  regions:
+    - fr-roub1
+
+# Persistent storage for uploads (document-template logos). The public
+# disk writes to public/storage (PUBLIC_DISK_IN_WEBROOT=true), so mount
+# the volume there; files survive redeploys/restarts.
+volumes:
+  - name: uploads
+    mount: /app/public/storage
+
+# PHP's built-in server handles one request at a time per instance.
+scaling:
+  mode: single_concurrency

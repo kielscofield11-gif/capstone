@@ -82,7 +82,7 @@ class DocumentController extends Controller
             'purpose' => 'required|string|max:2000',
             'community_tax_no' => 'nullable|string|max:100',
             'community_tax_amount' => 'nullable|numeric|min:0|max:9999999.99|decimal:0,2',
-            'valid_until' => 'nullable|date',
+            'valid_until' => 'nullable|date|after_or_equal:1900-01-01',
             'remarks' => 'nullable|string|max:2000',
             'fee_amount' => 'nullable|numeric|min:0|max:9999999.99|decimal:0,2',
         ]);

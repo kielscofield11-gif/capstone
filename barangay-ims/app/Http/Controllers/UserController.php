@@ -206,7 +206,20 @@ class UserController extends Controller
         }
 
         $before = $this->auditSnapshot($user);
-        $user->update(['resident_id' => $validated['resident_id']]);
+
+        try {
+            $user->update(['resident_id' => $validated['resident_id']]);
+        } catch (\Illuminate\Database\QueryException $e) {
+            // Concurrent link of the same resident to another account: the
+            // unique constraint on resident_id is the backstop for the
+            // check above, so report it the same friendly way.
+            if ($e->getCode() === '23000' || str_contains(strtolower($e->getMessage()), 'unique')) {
+                return back()->with('error', 'That resident is already linked to another account.');
+            }
+
+            throw $e;
+        }
+
         $resident = Resident::find($validated['resident_id']);
         $this->auditUpdated($user, $before, "Linked client account {$user->email} to resident {$resident?->full_name}", 'resident_linked');
 
@@ -255,7 +268,21 @@ class UserController extends Controller
             return back()->with('error', 'No application on file for this account. Link an existing resident instead.');
         }
 
-        DB::transaction(function () use ($user, $profile, $request) {
+        // Lock the user row and re-check inside the transaction: two parallel
+        // submissions must not both create a resident from the same profile.
+        $result = DB::transaction(function () use ($user, $request) {
+            $locked = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->resident_id) {
+                return false;
+            }
+
+            $profile = $locked->clientProfile()->first();
+
+            if (! $profile) {
+                return null;
+            }
+
             $resident = Resident::create([
                 'first_name' => $profile->first_name,
                 'middle_name' => $profile->middle_name,
@@ -270,9 +297,19 @@ class UserController extends Controller
                 'created_by' => $request->user()->id,
             ]);
 
-            $user->update(['resident_id' => $resident->id]);
-            $this->auditCreated($resident, "Created resident record {$resident->full_name} from client application {$user->email}");
+            $locked->update(['resident_id' => $resident->id]);
+            $this->auditCreated($resident, "Created resident record {$resident->full_name} from client application {$locked->email}");
+
+            return $resident;
         });
+
+        if ($result === false) {
+            return back()->with('error', 'This account is already linked to a resident record.');
+        }
+
+        if ($result === null) {
+            return back()->with('error', 'No application on file for this account. Link an existing resident instead.');
+        }
 
         return back()->with('success', 'Resident record created from the application and linked to the account.');
     }

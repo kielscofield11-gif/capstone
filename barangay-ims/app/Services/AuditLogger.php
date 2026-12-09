@@ -47,15 +47,22 @@ class AuditLogger
 
     public function updated(Model $model, array $before, string $description, string $action = 'updated'): ?AuditLog
     {
-        $changedFields = array_keys($model->getChanges());
-        $passwordChanged = in_array('password', $changedFields, true);
-        $changedFields = array_values(array_filter($changedFields, fn (string $field) => !$this->isExcluded($field)));
+        // Derive changed fields by diffing the before snapshot against the
+        // model's current state, not via getChanges(): callers that update
+        // through the query builder (then refresh) or save twice leave
+        // getChanges() empty/stale, which silently dropped audit entries.
+        // `password` never appears in snapshots, so keep getChanges() for it.
+        $passwordChanged = in_array('password', array_keys($model->getChanges()), true);
 
         $afterSnapshot = $this->snapshot($model);
         $oldValues = [];
         $newValues = [];
 
-        foreach ($changedFields as $field) {
+        foreach (array_keys($afterSnapshot + $before) as $field) {
+            if ($this->isExcluded($field)) {
+                continue;
+            }
+
             $old = $this->normalize(Arr::get($before, $field));
             $new = Arr::get($afterSnapshot, $field);
 

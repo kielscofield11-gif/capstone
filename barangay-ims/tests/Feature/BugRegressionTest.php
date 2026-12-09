@@ -192,6 +192,26 @@ class BugRegressionTest extends TestCase
         }
     }
 
+    public function test_array_filter_parameters_are_rejected_with_validation_instead_of_500(): void
+    {
+        $this->actingAs($this->secretary());
+
+        // These filter params used to be read unvalidated, so an array value
+        // reached the filter-bar view and threw a TypeError (500).
+        foreach ([
+            '/residents?purok[]=x' => 'purok',
+            '/residents?gender[]=x' => 'gender',
+            '/residents?civil_status[]=x' => 'civil_status',
+            '/residents?household_id[]=x' => 'household_id',
+            '/residents?senior[]=x' => 'senior',
+            '/blotters?incident_type[]=x' => 'incident_type',
+        ] as $uri => $field) {
+            $this->get($uri)
+                ->assertRedirect()
+                ->assertSessionHasErrors($field);
+        }
+    }
+
     public function test_resident_status_pills_appear_in_the_active_filter_summary(): void
     {
         $this->actingAs($this->secretary())

@@ -9,6 +9,7 @@ use App\Services\AuditLogger;
 use App\Support\PasswordPolicy;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
@@ -36,7 +37,7 @@ class ClientRegistrationController extends Controller
             'last_name' => 'required|string|max:100',
             'suffix' => 'nullable|string|max:20',
             'gender' => 'required|in:male,female,other',
-            'birth_date' => 'required|date|before_or_equal:today',
+            'birth_date' => 'required|date|after_or_equal:1900-01-01|before_or_equal:today',
             'civil_status' => 'required|in:single,married,widowed,separated',
             'phone' => 'required|string|max:30',
             'purok' => 'required|string|max:255',
@@ -45,27 +46,44 @@ class ClientRegistrationController extends Controller
             'password' => ['required', 'string', 'confirmed', PasswordPolicy::rule()],
         ]);
 
-        $user = User::create([
-            'name' => trim($validated['first_name'].' '.$validated['last_name']),
-            'email' => $validated['email'],
-            'password' => $validated['password'],
-            'role' => User::ROLE_CLIENT,
-            'is_active' => false,
-        ]);
+        // Account + profile are one unit: a failed profile insert must not
+        // leave an orphan account holding the email, and a duplicate-email
+        // race past validation must surface as an email error, not a 500.
+        try {
+            $user = DB::transaction(function () use ($validated) {
+                $user = User::create([
+                    'name' => trim($validated['first_name'].' '.$validated['last_name']),
+                    'email' => $validated['email'],
+                    'password' => $validated['password'],
+                    'role' => User::ROLE_CLIENT,
+                    'is_active' => false,
+                ]);
 
-        ClientProfile::create([
-            'user_id' => $user->id,
-            'first_name' => $validated['first_name'],
-            'middle_name' => $validated['middle_name'] ?? null,
-            'last_name' => $validated['last_name'],
-            'suffix' => $validated['suffix'] ?? null,
-            'gender' => $validated['gender'],
-            'birth_date' => $validated['birth_date'],
-            'civil_status' => $validated['civil_status'],
-            'phone' => $validated['phone'],
-            'purok' => $validated['purok'] ?? null,
-            'street_address' => $validated['street_address'] ?? null,
-        ]);
+                ClientProfile::create([
+                    'user_id' => $user->id,
+                    'first_name' => $validated['first_name'],
+                    'middle_name' => $validated['middle_name'] ?? null,
+                    'last_name' => $validated['last_name'],
+                    'suffix' => $validated['suffix'] ?? null,
+                    'gender' => $validated['gender'],
+                    'birth_date' => $validated['birth_date'],
+                    'civil_status' => $validated['civil_status'],
+                    'phone' => $validated['phone'],
+                    'purok' => $validated['purok'] ?? null,
+                    'street_address' => $validated['street_address'] ?? null,
+                ]);
+
+                return $user;
+            });
+        } catch (\Illuminate\Database\QueryException $e) {
+            if ($e->getCode() === '23000' || str_contains(strtolower($e->getMessage()), 'unique')) {
+                return back()->withInput()->withErrors([
+                    'email' => 'This email address is already registered.',
+                ]);
+            }
+
+            throw $e;
+        }
 
         try {
             app(AuditLogger::class)->event('client_registered', $user, "Resident {$user->name} applied for a client account");

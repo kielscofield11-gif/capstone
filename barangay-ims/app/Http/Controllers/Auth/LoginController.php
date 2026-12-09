@@ -24,7 +24,7 @@ class LoginController extends Controller
     {
         $credentials = $request->validate([
             'email' => ['required', 'email'],
-            'password' => ['required'],
+            'password' => ['required', 'string'],
         ]);
 
         if (Auth::attempt(array_merge($credentials, ['is_active' => true]), $request->boolean('remember'))) {

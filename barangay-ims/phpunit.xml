@@ -16,6 +16,10 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <env name="APP_KEY" value="base64:uDToROuXFGyx/ijtU2M/ELrBlKmqdiIw6dKnv8RTrF0="/>
+        <env name="BARANGAY_NAME" value="Barangay Concepcion"/>
+        <env name="BARANGAY_MUNICIPALITY" value="Gregorio del Pilar"/>
+        <env name="BARANGAY_PROVINCE" value="Ilocos Sur"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="CACHE_DRIVER" value="array"/>

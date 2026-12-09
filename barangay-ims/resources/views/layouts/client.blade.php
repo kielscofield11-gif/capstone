@@ -136,6 +136,7 @@
     </footer>
 
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+    @include('partials.submit-loading')
     @stack('scripts')
 </body>
 </html>

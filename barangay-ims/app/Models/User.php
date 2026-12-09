@@ -21,7 +21,7 @@ class User extends Authenticatable
     ];
 
     // Capability split between the two remaining roles:
-// //   captain    — field staff: records new data, authors announcement drafts,
+    //   captain    — field staff: records new data, authors announcement drafts,
     //                approves/releases document requests.
     //   secretary  — senior: edits and deletes, reviews and publishes drafts,
     //                manages users, audit logs, templates and document types.

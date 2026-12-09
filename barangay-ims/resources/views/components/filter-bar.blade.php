@@ -1,11 +1,15 @@
 @props(['route' => '', 'searchPlaceholder' => 'Search...', 'searchName' => 'search', 'filters' => [], 'extraFilters' => []])
 @php
+// Non-scalar (array) query values must never reach {{ }} output: they throw
+// a TypeError in htmlspecialchars(). Controllers validate filter params, and
+// this guard keeps the component safe even if one is missed.
+$filterValue = fn ($name) => is_scalar(request($name)) ? request($name) : '';
 $hasActiveFilters = collect($filters)->contains(function($f) { return request($f['name'] ?? ''); }) || request('search') || collect($extraFilters)->contains(fn ($label, $name) => request($name));
 @endphp
 
 <form method="GET" id="filter-form" role="search" aria-label="List filters" class="flex flex-wrap gap-2 items-end">
     <div class="min-w-0 flex-1 basis-44">
-        <input type="search" name="{{ $searchName }}" placeholder="{{ $searchPlaceholder }}" value="{{ request($searchName) }}"
+        <input type="search" name="{{ $searchName }}" placeholder="{{ $searchPlaceholder }}" value="{{ $filterValue($searchName) }}"
             aria-label="{{ $searchPlaceholder }}" class="border border-gray-300 rounded-lg px-3 py-2.5 text-sm w-full focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-colors">
     </div>
 
@@ -22,7 +26,7 @@ $hasActiveFilters = collect($filters)->contains(function($f) { return request($f
         </div>
         @elseif(($filter['type'] ?? '') === 'date')
         <div class="min-w-0 flex-1 basis-36">
-            <input type="date" name="{{ $fName }}" value="{{ request($fName) }}"
+            <input type="date" name="{{ $fName }}" value="{{ $filterValue($fName) }}"
                 aria-label="{{ $filter['placeholder'] ?? $fName }}" class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-colors">
         </div>
         @endif
@@ -45,7 +49,7 @@ $hasActiveFilters = collect($filters)->contains(function($f) { return request($f
     <span class="text-xs text-gray-400 font-medium">Active filters:</span>
     @if(request('search'))
         <span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200">
-            "{{ request('search') }}"
+            "{{ $filterValue('search') }}"
             @php $withoutSearch = collect(request()->query())->except(['search', 'page'])->toArray(); @endphp
             <a href="{{ url()->current() . (count($withoutSearch) ? '?' . http_build_query($withoutSearch) : '') }}" class="hover:text-brand-900">&times;</a>
         </span>
@@ -55,7 +59,7 @@ $hasActiveFilters = collect($filters)->contains(function($f) { return request($f
         @if(request($fName))
             @php $withoutFilter = collect(request()->query())->except([$fName, 'page'])->toArray(); @endphp
             <span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-gray-50 text-gray-600 border border-gray-200">
-                {{ $filter['placeholder'] ?? $fName }}: {{ request($fName) }}
+                {{ $filter['placeholder'] ?? $fName }}: {{ $filterValue($fName) }}
                 <a href="{{ url()->current() . (count($withoutFilter) ? '?' . http_build_query($withoutFilter) : '') }}" class="hover:text-gray-800">&times;</a>
             </span>
         @endif

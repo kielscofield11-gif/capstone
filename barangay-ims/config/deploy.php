@@ -1,7 +1,7 @@
 <?php
 
 return [
-    // Shared-host deployment helpers (see DEPLOY_INFINITYFREE.md). Hosts like
+    // Shared-host deployment helpers (see README, "Shared hosts without CLI"). Hosts like
     // InfinityFree have no SSH, no Composer, and no cron, so schema changes are
     // applied through the temporary setup script and the scheduler is triggered
     // by an external cron service. Both entry points are disabled unless their

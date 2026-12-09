@@ -79,15 +79,18 @@ class MockDataSeeder extends Seeder
                 $status = ['pending','approved','released','cancelled'][($number - 1) % 4];
                 $created = now()->subDays($number * 3);
                 $type = $types[($number - 1) % $types->count()];
-                DocumentRequest::updateOrCreate(['control_number' => sprintf('MOCK-DC-%03d', $number)], [
+                $mockRequest = DocumentRequest::updateOrCreate(['control_number' => sprintf('MOCK-DC-%03d', $number)], [
                     'resident_id' => $residents[($number - 1) % $residents->count()]->id, 'document_type_id' => $type->id,
                     'purpose' => ['Employment','School enrollment','Financial assistance'][$number % 3],
                     'remarks' => 'Mock request for demonstration only.', 'status' => $status, 'fee_amount' => $type->fee_amount,
                     'requested_by' => $creator->id, 'approved_by' => in_array($status, ['approved','released']) ? $creator->id : null,
                     'approved_date' => in_array($status, ['approved','released']) ? $created->copy()->addDay()->toDateString() : null,
                     'released_date' => $status === 'released' ? $created->copy()->addDays(2)->toDateString() : null,
-                    'created_at' => $created, 'updated_at' => $created,
                 ]);
+                // created_at/updated_at are not fillable, so mass assignment
+                // silently discarded the backdated timestamps above; force
+                // them so monthly trends reflect the intended mock dates.
+                $mockRequest->forceFill(['created_at' => $created, 'updated_at' => $created])->saveQuietly();
             }
 
             foreach (range(1, 12) as $number) {

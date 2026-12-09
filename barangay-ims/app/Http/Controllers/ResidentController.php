@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Household;
 use App\Models\Resident;
+use App\Models\User;
 use App\Traits\LogsAudit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,6 +18,13 @@ class ResidentController extends Controller
         $this->authorize('viewAny', Resident::class);
         $request->validate([
             'search' => 'nullable|string|max:255',
+            'purok' => 'nullable|string|max:100',
+            'gender' => 'nullable|in:male,female,other',
+            'civil_status' => 'nullable|in:single,married,widowed,separated',
+            'household_id' => 'nullable|integer',
+            'senior' => 'nullable|boolean',
+            'pwd' => 'nullable|boolean',
+            'voter' => 'nullable|boolean',
         ]);
         $query = Resident::query();
 
@@ -42,15 +50,15 @@ class ResidentController extends Controller
             $query->where('civil_status', $request->input('civil_status'));
         }
 
-        if ($request->filled('senior')) {
+        if ($request->boolean('senior')) {
             $query->where('is_senior', true);
         }
 
-        if ($request->filled('pwd')) {
+        if ($request->boolean('pwd')) {
             $query->where('is_pwd', true);
         }
 
-        if ($request->filled('voter')) {
+        if ($request->boolean('voter')) {
             $query->where('is_voter', true);
         }
 
@@ -80,7 +88,7 @@ class ResidentController extends Controller
             'middle_name' => 'nullable|string|max:255',
             'last_name' => 'required|string|max:255',
             'suffix' => 'nullable|string|max:50',
-            'birth_date' => 'required|date|before_or_equal:today',
+            'birth_date' => 'required|date|after_or_equal:1900-01-01|before_or_equal:today',
             'birthplace' => 'nullable|string|max:255',
             'gender' => 'required|in:male,female,other',
             'civil_status' => 'required|in:single,married,widowed,separated',
@@ -162,7 +170,7 @@ class ResidentController extends Controller
             'middle_name' => 'nullable|string|max:255',
             'last_name' => 'required|string|max:255',
             'suffix' => 'nullable|string|max:50',
-            'birth_date' => 'required|date|before_or_equal:today',
+            'birth_date' => 'required|date|after_or_equal:1900-01-01|before_or_equal:today',
             'birthplace' => 'nullable|string|max:255',
             'gender' => 'required|in:male,female,other',
             'civil_status' => 'required|in:single,married,widowed,separated',
@@ -219,6 +227,10 @@ class ResidentController extends Controller
     public function destroy(Resident $resident)
     {
         $this->authorize('delete', $resident);
+
+        if (User::where('resident_id', $resident->id)->exists()) {
+            return back()->with('error', 'Cannot delete a resident linked to a user account. Deactivate and unlink the account first.');
+        }
 
         if ($resident->complaints()->exists() || $resident->responses()->exists() || $resident->documentRequests()->exists()) {
             return back()->with('error', 'Cannot delete resident with blotter or document history. Deactivate or archive instead.');

@@ -26,7 +26,7 @@ php artisan storage:link
 php artisan serve
 ```
 
-The seeder creates two role accounts: `secretary@barangay.gov` and `captain@barangay.gov`. Their passwords are read from `SEED_SECRETARY_PASSWORD` and `SEED_CAPTAIN_PASSWORD` in `.env`. Change them before seeding any shared or production environment. If they are omitted, Laravel generates random passwords for the seeded users.
+The seeder creates two role accounts: `secretary@barangay.gov` and `captain@barangay.gov`. Their passwords are read from `SEED_SECRETARY_PASSWORD` and `SEED_CAPTAIN_PASSWORD` in `.env` — set your own values there before running `migrate --seed` (the example file leaves them blank on purpose). Change them before seeding any shared or production environment. If they are omitted, Laravel generates random passwords for the seeded users.
 
 ## Testing
 
@@ -38,13 +38,10 @@ Tests use an in-memory SQLite database and do not require the application databa
 
 ## Production deployment
 
-Host-specific guides with exact commands:
-
-- **InfinityFree** (free shared hosting, no SSH/Composer/cron, symlinks
-  blocked): [DEPLOY_INFINITYFREE.md](DEPLOY_INFINITYFREE.md)
-- **alwaysdata** (free plan, SSH available): [DEPLOY_ALWAYSDATA.md](DEPLOY_ALWAYSDATA.md)
-
-Generic instructions follow; prefer the host guide when both apply.
+Generic instructions follow. For shared hosts or PaaS platforms with no SSH/CLI
+(e.g. InfinityFree, Wasmer Edge), see [Shared hosts without CLI](#shared-hosts-without-cli)
+below — the generic steps apply, except migrations and the scheduler run through
+token-guarded endpoints instead of `php artisan` on the server.
 
 ### Server requirements
 
@@ -130,8 +127,8 @@ php artisan optimize
   reports; `/dashboard` is denied), and as a client (lands on the resident
   portal dashboard at `/portal`). Then create a resident, generate a document
   PDF, and run an export.
-- Check that `storage/logs/` is writable and that uploaded logos and resident
-  photos are served from `/storage/...`.
+- Check that `storage/logs/` is writable and that uploaded document-template
+  logos are served from `/storage/...`.
 
 ### Deployment notes
 
@@ -143,6 +140,33 @@ php artisan optimize
 - Hosts that block symlinks (InfinityFree) cannot run `storage:link`. Set
   `PUBLIC_DISK_IN_WEBROOT=true` in `.env` there so uploads are stored in a real
   `public/storage` folder instead of `storage/app/public`.
+
+## Shared hosts without CLI
+
+Some hosts (InfinityFree, Wasmer Edge) have no SSH, Composer, or cron. Two
+token-guarded endpoints replace the missing CLI; both are disabled unless
+their token is set, and both are read through `config/deploy.php` so they keep
+working after `config:cache`.
+
+1. **Migrations without CLI:** copy `deploy/infinityfree-setup.php` into the
+   web root as `setup.php` (for InfinityFree: next to `index.php` in
+   `htdocs/`; for Wasmer Edge: into `public/`), set `SETUP_TOKEN` to a long
+   random value in the environment, then visit `/setup.php?token=<SETUP_TOKEN>`.
+   Add `&seed=1` on the first run to create the initial accounts. **Delete
+   `setup.php` from the web root immediately after use** — it can reset the
+   seeded account passwords. The file is deliberately not tracked in `public/`.
+2. **Scheduler without cron:** set `SCHEDULER_TOKEN` and point an external
+   cron service (e.g. cron-job.org) at
+   `https://<your-host>/scheduler/run?token=<SCHEDULER_TOKEN>` every minute so
+   `reminders:generate` runs. Leave `SCHEDULER_TOKEN` empty to keep the
+   endpoint permanently disabled.
+
+Notes for these hosts:
+
+- Hosts that block symlinks cannot run `storage:link`, so uploads must live in
+  a real `public/storage` folder: set `PUBLIC_DISK_IN_WEBROOT=true`.
+- Do not run `config:cache` on hosts where `.env` changes are the only way to
+  update configuration.
 
 ## Security
 

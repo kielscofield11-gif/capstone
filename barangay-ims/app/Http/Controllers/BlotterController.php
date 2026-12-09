@@ -21,6 +21,7 @@ class BlotterController extends Controller
         $request->validate([
             'search' => 'nullable|string|max:255',
             'status' => 'nullable|in:pending,hearing,resolved,dismissed',
+            'incident_type' => 'nullable|string|max:255',
             'date_from' => 'nullable|date',
             'date_to' => 'nullable|date|after_or_equal:date_from',
         ]);
@@ -72,11 +73,11 @@ class BlotterController extends Controller
             'complainant_id' => ['required', Rule::exists('residents', 'id')->whereNull('deleted_at'), 'different:respondent_id'],
             'respondent_id' => ['required', Rule::exists('residents', 'id')->whereNull('deleted_at'), 'different:complainant_id'],
             'incident_type' => 'required|string|max:255',
-            'incident_date' => 'required|date|before_or_equal:today',
+            'incident_date' => 'required|date|after_or_equal:1900-01-01|before_or_equal:today',
             'incident_location' => 'nullable|string|max:255',
             'details' => 'required|string|max:10000',
             'status' => 'required|in:pending,hearing',
-            'hearing_date' => 'nullable|date|after_or_equal:incident_date|required_if:status,hearing',
+            'hearing_date' => 'nullable|date|after_or_equal:1900-01-01|after_or_equal:incident_date|required_if:status,hearing',
             'resolution' => 'nullable|string|max:10000',
         ]);
 
@@ -122,11 +123,11 @@ class BlotterController extends Controller
             'complainant_id' => ['required', Rule::exists('residents', 'id')->whereNull('deleted_at'), 'different:respondent_id'],
             'respondent_id' => ['required', Rule::exists('residents', 'id')->whereNull('deleted_at'), 'different:complainant_id'],
             'incident_type' => 'required|string|max:255',
-            'incident_date' => 'required|date|before_or_equal:today',
+            'incident_date' => 'required|date|after_or_equal:1900-01-01|before_or_equal:today',
             'incident_location' => 'nullable|string|max:255',
             'details' => 'required|string|max:10000',
             'status' => 'required|in:pending,hearing,resolved,dismissed',
-            'hearing_date' => 'nullable|date|after_or_equal:incident_date|required_if:status,hearing',
+            'hearing_date' => 'nullable|date|after_or_equal:1900-01-01|after_or_equal:incident_date|required_if:status,hearing',
             'resolution' => 'nullable|string|max:10000|required_if:status,resolved,dismissed',
         ]);
 
