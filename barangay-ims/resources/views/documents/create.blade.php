@@ -6,10 +6,17 @@
 @php
     // Options for the two searchable pickers. Document types also carry the fee,
     // processing days and requirements the page scripts use.
-    $residentOptions = $residents->map(fn ($resident) => [
-        'value' => $resident->id,
-        'label' => $resident->full_name,
-    ])->values()->all();
+    $residentOptions = $residents->map(function ($resident) {
+        $meta = collect([
+            $resident->birth_date ? 'b. '.$resident->birth_date->format('Y') : null,
+            $resident->purok,
+        ])->filter()->implode(' · ');
+
+        return [
+            'value' => $resident->id,
+            'label' => $meta ? "{$resident->full_name} — {$meta}" : $resident->full_name,
+        ];
+    })->values()->all();
 
     $documentTypeOptions = $documentTypes->map(fn ($dt) => [
         'value' => $dt->id,

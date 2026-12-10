@@ -62,7 +62,7 @@ class BlotterController extends Controller
     public function create()
     {
         $this->authorize('create', Blotter::class);
-        $residents = Resident::select('id', 'first_name', 'middle_name', 'last_name', 'suffix')->orderBy('last_name')->orderBy('first_name')->limit(2000)->get();
+        $residents = Resident::select('id', 'first_name', 'middle_name', 'last_name', 'suffix', 'birth_date', 'purok')->orderBy('last_name')->orderBy('first_name')->limit(2000)->get();
         return view('blotters.create', compact('residents'));
     }
 
@@ -111,7 +111,7 @@ class BlotterController extends Controller
             return redirect()->route('blotters.show', $blotter)->with('error', 'Resolved or dismissed blotters cannot be edited.');
         }
 
-        $residents = Resident::select('id', 'first_name', 'middle_name', 'last_name', 'suffix')->orderBy('last_name')->orderBy('first_name')->limit(2000)->get();
+        $residents = Resident::select('id', 'first_name', 'middle_name', 'last_name', 'suffix', 'birth_date', 'purok')->orderBy('last_name')->orderBy('first_name')->limit(2000)->get();
         return view('blotters.edit', compact('blotter', 'residents'));
     }
 

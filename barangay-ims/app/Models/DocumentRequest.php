@@ -59,4 +59,22 @@ class DocumentRequest extends Model
     {
         return $query->where('status', 'pending');
     }
+
+    /**
+     * Estimated release date from filing + the document type's processing
+     * window. Only meaningful while the request is still in flight.
+     */
+    public function getExpectedReleaseDateAttribute(): ?\Illuminate\Support\Carbon
+    {
+        if (! $this->created_at || $this->documentType?->processing_days === null) {
+            return null;
+        }
+
+        return $this->created_at->copy()->addDays((int) $this->documentType->processing_days);
+    }
+
+    public function getIsReadyForPickupAttribute(): bool
+    {
+        return $this->status === 'released';
+    }
 }

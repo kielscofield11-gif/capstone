@@ -5,12 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Household;
 use App\Models\Resident;
 use App\Models\User;
-use App\Notifications\ClientAccountApprovedNotification;
-use App\Support\PasswordPolicy;
 use App\Traits\LogsAudit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class ResidentController extends Controller
@@ -92,14 +89,16 @@ class ResidentController extends Controller
             'last_name' => 'required|string|max:255',
             'suffix' => 'nullable|string|max:50',
             'birth_date' => 'required|date|after_or_equal:1900-01-01|before_or_equal:today',
-            'birthplace' => 'nullable|string|max:255',
+            // Important identity/document information (printed on official
+            // documents such as the Barangay Clearance) must not be blank.
+            'birthplace' => 'required|string|max:255',
             'gender' => 'required|in:male,female,other',
             'civil_status' => 'required|in:single,married,widowed,separated',
-            'occupation' => 'nullable|string|max:255',
-            'nationality' => 'nullable|string|max:100',
+            'occupation' => 'required|string|max:255',
+            'nationality' => 'required|string|max:100',
             'blood_type' => 'nullable|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
-            'height' => 'nullable|string|max:20',
-            'weight' => 'nullable|string|max:20',
+            'height' => 'required|string|max:20',
+            'weight' => 'required|string|max:20',
             'phone' => 'required|string|max:20|regex:/^[0-9+\-\s()]*$/',
             'email' => ['nullable', 'email', 'max:255', Rule::unique('residents', 'email')->whereNull('deleted_at')],
             'purok' => 'required|string|max:100',
@@ -116,7 +115,6 @@ class ResidentController extends Controller
             'is_household_head' => 'boolean',
         ]);
         $validated = $this->normalizeBooleanFields($request, $validated);
-        $validated['nationality'] = $validated['nationality'] ?? 'Filipino';
 
         $validated['created_by'] = Auth::id();
 
@@ -153,67 +151,6 @@ class ResidentController extends Controller
         return view('residents.show', compact('resident'));
     }
 
-    /**
-     * Form for the secretary to create a portal (client) login for this
-     * resident. Shown from the resident record so the resident is already
-     * verified — unlike the public self-registration flow, the account is
-     * linked and active immediately.
-     */
-    public function createAccount(Resident $resident)
-    {
-        $this->authorize('createAccount', $resident);
-
-        return view('residents.account-create', compact('resident'));
-    }
-
-    public function storeAccount(Request $request, Resident $resident)
-    {
-        $this->authorize('createAccount', $resident);
-
-        $validated = $request->validate([
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
-            'password' => ['required', 'string', 'confirmed', PasswordPolicy::rule()],
-        ]);
-
-        // users.resident_id is unique, but check first so a double submit
-        // gets a friendly message instead of a database error.
-        if (User::where('resident_id', $resident->id)->exists()) {
-            return back()->with('error', 'This resident already has a portal account.');
-        }
-
-        try {
-            $user = DB::transaction(function () use ($validated, $resident) {
-                return User::create([
-                    'name' => trim($resident->first_name.' '.$resident->last_name),
-                    'email' => $validated['email'],
-                    'password' => $validated['password'],
-                    'role' => User::ROLE_CLIENT,
-                    'is_active' => true,
-                    'resident_id' => $resident->id,
-                ]);
-            });
-        } catch (\Illuminate\Database\QueryException $e) {
-            if ($e->getCode() === '23000' || str_contains(strtolower($e->getMessage()), 'unique')) {
-                return back()->withInput()->withErrors([
-                    'email' => 'This email address is already registered, or this resident already has an account.',
-                ]);
-            }
-
-            throw $e;
-        }
-
-        $this->auditCreated($user, "Created resident portal account {$user->email} for {$resident->full_name}");
-
-        try {
-            $user->notify(new ClientAccountApprovedNotification());
-        } catch (\Throwable $e) {
-            report($e);
-        }
-
-        return redirect()->route('residents.show', $resident)
-            ->with('success', "Portal account created for {$resident->full_name}. They can now sign in with {$user->email}.");
-    }
-
     public function edit(Resident $resident)
     {
         $this->authorize('update', $resident);
@@ -235,14 +172,16 @@ class ResidentController extends Controller
             'last_name' => 'required|string|max:255',
             'suffix' => 'nullable|string|max:50',
             'birth_date' => 'required|date|after_or_equal:1900-01-01|before_or_equal:today',
-            'birthplace' => 'nullable|string|max:255',
+            // Important identity/document information (printed on official
+            // documents such as the Barangay Clearance) must not be blank.
+            'birthplace' => 'required|string|max:255',
             'gender' => 'required|in:male,female,other',
             'civil_status' => 'required|in:single,married,widowed,separated',
-            'occupation' => 'nullable|string|max:255',
-            'nationality' => 'nullable|string|max:100',
+            'occupation' => 'required|string|max:255',
+            'nationality' => 'required|string|max:100',
             'blood_type' => 'nullable|in:A+,A-,B+,B-,AB+,AB-,O+,O-',
-            'height' => 'nullable|string|max:20',
-            'weight' => 'nullable|string|max:20',
+            'height' => 'required|string|max:20',
+            'weight' => 'required|string|max:20',
             'phone' => 'required|string|max:20|regex:/^[0-9+\-\s()]*$/',
             'email' => ['nullable', 'email', 'max:255', Rule::unique('residents', 'email')->ignore($resident->id)->whereNull('deleted_at')],
             'purok' => 'required|string|max:100',
@@ -261,12 +200,6 @@ class ResidentController extends Controller
             'is_household_head' => 'boolean',
         ]);
         $validated = $this->normalizeBooleanFields($request, $validated);
-        if (! isset($validated['nationality']) || $validated['nationality'] === null || $validated['nationality'] === '') {
-            unset($validated['nationality']);
-            if ($resident->nationality === null || $resident->nationality === '') {
-                $validated['nationality'] = 'Filipino';
-            }
-        }
 
         try {
             \Illuminate\Support\Facades\DB::transaction(function () use ($validated, $resident) {

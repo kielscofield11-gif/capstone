@@ -47,6 +47,10 @@
                         <div><dt class="text-xs text-gray-500">Birth date</dt><dd class="font-medium text-gray-900">{{ $profile->birth_date?->format('M d, Y') }} ({{ $profile->birth_date?->age }} y/o)</dd></div>
                         <div><dt class="text-xs text-gray-500">Gender</dt><dd class="font-medium text-gray-900 capitalize">{{ $profile->gender }}</dd></div>
                         <div><dt class="text-xs text-gray-500">Civil status</dt><dd class="font-medium text-gray-900 capitalize">{{ $profile->civil_status }}</dd></div>
+                        <div><dt class="text-xs text-gray-500">Birthplace</dt><dd class="font-medium text-gray-900">{{ $profile->birthplace ?? '—' }}</dd></div>
+                        <div><dt class="text-xs text-gray-500">Nationality</dt><dd class="font-medium text-gray-900">{{ $profile->nationality ?? '—' }}</dd></div>
+                        <div><dt class="text-xs text-gray-500">Occupation</dt><dd class="font-medium text-gray-900">{{ $profile->occupation ?? '—' }}</dd></div>
+                        <div><dt class="text-xs text-gray-500">Height / Weight</dt><dd class="font-medium text-gray-900">{{ collect([$profile->height, $profile->weight])->filter()->implode(' · ') ?: '—' }}</dd></div>
                         <div><dt class="text-xs text-gray-500">Phone</dt><dd class="font-medium text-gray-900">{{ $profile->phone ?? '—' }}</dd></div>
                         <div><dt class="text-xs text-gray-500">Purok</dt><dd class="font-medium text-gray-900">{{ $profile->purok ?? '—' }}</dd></div>
                         @if($profile->street_address)
@@ -55,7 +59,7 @@
                     </dl>
                 </div>
             @else
-                <p class="mt-4 text-sm text-gray-500">No application details on file for this account (created directly by a staff member).</p>
+                <p class="mt-4 text-sm text-gray-500">No application details on file for this account.</p>
             @endif
 
             <div class="mt-5">

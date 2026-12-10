@@ -142,7 +142,9 @@ class EdgeCaseRegressionTest extends TestCase
     {
         $this->actingAs($this->user('secretary'))->post('/residents', [
             'first_name' => 'Ancient', 'last_name' => 'Person', 'birth_date' => '0999-01-01',
-            'gender' => 'male', 'civil_status' => 'single', 'phone' => '09171234567',
+            'birthplace' => 'Vigan City, Ilocos Sur',
+            'gender' => 'male', 'civil_status' => 'single', 'nationality' => 'Filipino',
+            'occupation' => 'Teacher', 'height' => '168 cm', 'weight' => '62 kg', 'phone' => '09171234567',
             'purok' => 'Purok 1', 'street_address' => '1 St',
         ])->assertSessionHasErrors('birth_date');
 
@@ -155,7 +157,9 @@ class EdgeCaseRegressionTest extends TestCase
 
         $this->actingAs($secretary)->post('/residents', [
             'first_name' => ['x'], 'last_name' => 'Reyes', 'birth_date' => '2000-01-01',
-            'gender' => 'female', 'civil_status' => 'single', 'phone' => '09171234567',
+            'birthplace' => 'Vigan City, Ilocos Sur',
+            'gender' => 'female', 'civil_status' => 'single', 'nationality' => 'Filipino',
+            'occupation' => 'Teacher', 'height' => '168 cm', 'weight' => '62 kg', 'phone' => '09171234567',
             'purok' => 'Purok 1', 'street_address' => '2 St',
         ])->assertSessionHasErrors('first_name');
 

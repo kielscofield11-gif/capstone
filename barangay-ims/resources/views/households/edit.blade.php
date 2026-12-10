@@ -8,8 +8,8 @@
     <form method="POST" action="{{ route('households.update', $household) }}" class="p-6 md:p-8 space-y-5">
         @csrf @method('PUT')
         <x-input-field name="household_number" label="Household Number" :required="true" value="{{ old('household_number', $household->household_number) }}" />
-        <x-input-field name="purok" label="Purok" value="{{ old('purok', $household->purok) }}" />
-        <x-input-field name="street_address" label="Street Address" value="{{ old('street_address', $household->street_address) }}" />
+        <x-input-field name="purok" label="Purok" :required="true" value="{{ old('purok', $household->purok) }}" />
+        <x-input-field name="street_address" label="Street Address" :required="true" value="{{ old('street_address', $household->street_address) }}" />
         <div class="flex items-center gap-3">
             <label class="relative inline-flex items-center cursor-pointer">
                 <input type="hidden" name="is_active" value="0">

@@ -47,7 +47,7 @@
 
                 <fieldset class="border border-gray-200 rounded-xl p-4 sm:p-5 mb-5">
                     <legend class="text-xs font-semibold uppercase tracking-wider text-gray-500 px-2">Personal Information</legend>
-                    <p class="text-xs text-gray-500 mb-4">Enter your name exactly as it appears in your barangay records.</p>
+                    <p class="text-xs text-gray-500 mb-4">Enter your name exactly as it appears in your barangay records. Fields marked <span class="text-red-500">*</span> are required.</p>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <x-input-field name="first_name" label="First Name" type="text" :required="true" placeholder="Juan" value="{{ old('first_name') }}" autocomplete="given-name" />
                         <x-input-field name="middle_name" label="Middle Name" type="text" placeholder="Santos" value="{{ old('middle_name') }}" autocomplete="additional-name" />
@@ -55,7 +55,12 @@
                         <x-input-field name="suffix" label="Suffix" type="text" placeholder="Jr., Sr., III (optional)" value="{{ old('suffix') }}" />
                         <x-input-field name="gender" label="Gender" type="select" :required="true" :options="['male' => 'Male', 'female' => 'Female', 'other' => 'Other']" value="{{ old('gender') }}" />
                         <x-input-field name="birth_date" label="Birth Date" type="date" :required="true" value="{{ old('birth_date') }}" autocomplete="bday" />
+                        <x-input-field name="birthplace" label="Birthplace" type="text" :required="true" placeholder="City/Municipality, Province" value="{{ old('birthplace') }}" />
                         <x-input-field name="civil_status" label="Civil Status" type="select" :required="true" :options="['single' => 'Single', 'married' => 'Married', 'widowed' => 'Widowed', 'separated' => 'Separated']" value="{{ old('civil_status', 'single') }}" />
+                        <x-input-field name="nationality" label="Nationality" type="text" :required="true" value="{{ old('nationality', 'Filipino') }}" />
+                        <x-input-field name="occupation" label="Occupation" type="text" :required="true" placeholder="e.g. Teacher, Student, Unemployed" value="{{ old('occupation') }}" />
+                        <x-input-field name="height" label="Height" type="text" :required="true" placeholder="e.g. 168 cm" value="{{ old('height') }}" />
+                        <x-input-field name="weight" label="Weight" type="text" :required="true" placeholder="e.g. 62 kg" value="{{ old('weight') }}" />
                         <x-input-field name="phone" label="Phone" type="tel" :required="true" placeholder="09XX XXX XXXX" value="{{ old('phone') }}" autocomplete="tel" />
                         <x-input-field name="purok" label="Purok" type="text" :required="true" placeholder="e.g. Purok 1" value="{{ old('purok') }}" />
                         <x-input-field name="street_address" label="Street Address" type="text" :required="true" placeholder="House no. / Street" value="{{ old('street_address') }}" autocomplete="street-address" />

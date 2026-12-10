@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Application details submitted by a resident who self-registered a client
  * account. Used by the secretary to link the account to a resident record
- * (or to create one) when approving the account.
+ * (or create a resident record from the application) when approving it.
+ * The account itself is always created by the resident, never by staff.
  */
 class ClientProfile extends Model
 {
@@ -19,7 +20,12 @@ class ClientProfile extends Model
         'suffix',
         'gender',
         'birth_date',
+        'birthplace',
         'civil_status',
+        'nationality',
+        'occupation',
+        'height',
+        'weight',
         'phone',
         'purok',
         'street_address',

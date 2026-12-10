@@ -45,10 +45,9 @@ Route::get('/', function () {
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [LoginController::class, 'login']);
-    // Residents can create their own accounts here (pending until a secretary
-    // links and activates them). The secretary can also create a linked,
-    // active account directly from a resident record — see residents.account
-    // below. There is still no generic staff-side user creation (/users).
+    // Residents create their own user accounts here (pending until a secretary
+    // links and activates them). Staff never create resident/client accounts:
+    // there is no staff-side account creation (/users or /residents/{id}/account).
     Route::get('/portal/register', [ClientRegistrationController::class, 'create'])->name('portal.register');
     Route::post('/portal/register', [ClientRegistrationController::class, 'store'])->name('portal.register.store');
 });
@@ -122,10 +121,6 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::patch('/users/{user}/link-resident', [UserController::class, 'linkResident'])->name('users.link-resident');
         Route::delete('/users/{user}/link-resident', [UserController::class, 'unlinkResident'])->name('users.unlink-resident');
         Route::post('/users/{user}/resident-from-application', [UserController::class, 'createResidentFromApplication'])->name('users.resident-from-application');
-        // Create a portal login for an existing resident. Only reachable from
-        // that resident's record, and only while they have no account yet.
-        Route::get('/residents/{resident}/account/create', [ResidentController::class, 'createAccount'])->name('residents.account.create');
-        Route::post('/residents/{resident}/account', [ResidentController::class, 'storeAccount'])->name('residents.account.store');
         Route::resource('users', UserController::class)->except(['show', 'create', 'store']);
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
         Route::resource('document-templates', DocumentTemplateController::class)->except(['show', 'destroy']);

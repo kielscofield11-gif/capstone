@@ -27,15 +27,15 @@
             </h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <x-input-field name="birth_date" label="Birth Date" type="date" :required="true" value="{{ old('birth_date', $resident->birth_date->format('Y-m-d')) }}" />
-                <x-input-field name="birthplace" label="Birthplace" placeholder="City/Municipality" value="{{ old('birthplace', $resident->birthplace) }}" />
-                <x-input-field name="height" label="Height" placeholder="e.g. 168 cm / 5'6"" value="{{ old('height', $resident->height) }}" />
-                <x-input-field name="weight" label="Weight" placeholder="e.g. 62 kg" value="{{ old('weight', $resident->weight) }}" />
+                <x-input-field name="birthplace" label="Birthplace" :required="true" placeholder="City/Municipality, Province" value="{{ old('birthplace', $resident->birthplace) }}" />
+                <x-input-field name="height" label="Height" :required="true" placeholder="e.g. 168 cm / 5 ft 6 in" value="{{ old('height', $resident->height) }}" />
+                <x-input-field name="weight" label="Weight" :required="true" placeholder="e.g. 62 kg" value="{{ old('weight', $resident->weight) }}" />
                 <x-input-field name="gender" label="Gender" type="select" :required="true" value="{{ old('gender', $resident->gender) }}" :options="['male' => 'Male', 'female' => 'Female', 'other' => 'Other']" />
                 <x-input-field name="civil_status" label="Civil Status" type="select" :required="true" value="{{ old('civil_status', $resident->civil_status) }}" :options="['single' => 'Single', 'married' => 'Married', 'widowed' => 'Widowed', 'separated' => 'Separated']" />
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
-                <x-input-field name="nationality" label="Nationality" value="{{ old('nationality', $resident->nationality) }}" />
-                <x-input-field name="occupation" label="Occupation" placeholder="Occupation" value="{{ old('occupation', $resident->occupation) }}" />
+                <x-input-field name="nationality" label="Nationality" :required="true" value="{{ old('nationality', $resident->nationality) }}" />
+                <x-input-field name="occupation" label="Occupation" :required="true" placeholder="e.g. Teacher, Student, Unemployed" value="{{ old('occupation', $resident->occupation) }}" />
                 <x-input-field name="blood_type" label="Blood Type" placeholder="A+" value="{{ old('blood_type', $resident->blood_type) }}" />
             </div>
         </div>

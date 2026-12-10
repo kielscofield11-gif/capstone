@@ -18,22 +18,48 @@ class PortalRequestController extends Controller
 
     public function index(Request $request): View
     {
-        $request->validate([
+        $validated = $request->validate([
             'status' => 'nullable|in:pending,approved,released,cancelled',
+            'search' => 'nullable|string|max:100',
         ]);
 
+        $status = $validated['status'] ?? null;
+        $search = trim((string) ($validated['search'] ?? ''));
         $resident = $request->user()->resident;
+        $residentId = $resident?->id ?? 0;
+
+        // Per-status counts for the filter pills (before status/search filters).
+        $counts = DocumentRequest::where('resident_id', $residentId)
+            ->selectRaw('status, count(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+        $statusCounts = [
+            '' => (int) $counts->sum(),
+            'pending' => (int) ($counts['pending'] ?? 0),
+            'approved' => (int) ($counts['approved'] ?? 0),
+            'released' => (int) ($counts['released'] ?? 0),
+            'cancelled' => (int) ($counts['cancelled'] ?? 0),
+        ];
 
         $requests = DocumentRequest::with('documentType')
-            ->where('resident_id', $resident?->id ?? 0)
-            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
+            ->where('resident_id', $residentId)
+            ->when($status, fn ($q) => $q->where('status', $status))
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($query) use ($search) {
+                    $query->where('control_number', 'like', "%{$search}%")
+                        ->orWhere('purpose', 'like', "%{$search}%")
+                        ->orWhereHas('documentType', fn ($t) => $t->where('name', 'like', "%{$search}%"));
+                });
+            })
             ->latest()
             ->paginate(10)
             ->withQueryString();
 
         return view('portal.requests.index', [
             'requests' => $requests,
-            'status' => $request->status,
+            'status' => $status,
+            'search' => $search,
+            'statusCounts' => $statusCounts,
             'resident' => $resident,
         ]);
     }
@@ -80,9 +106,7 @@ class PortalRequestController extends Controller
 
         $document->load(['documentType', 'approvedBy']);
 
-        $expectedReleaseDate = $document->documentType?->processing_days !== null
-            ? $document->created_at->copy()->addDays((int) $document->documentType->processing_days)
-            : null;
+        $expectedReleaseDate = $document->expected_release_date;
 
         return view('portal.requests.show', compact('document', 'expectedReleaseDate'));
     }

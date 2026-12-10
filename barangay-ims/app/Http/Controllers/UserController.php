@@ -290,7 +290,15 @@ class UserController extends Controller
                 'suffix' => $profile->suffix,
                 'gender' => $profile->gender,
                 'birth_date' => $profile->birth_date,
+                // Required application fields carry through so the created
+                // resident record is complete (null-safe for applications
+                // submitted before these fields were required).
+                'birthplace' => $profile->birthplace,
                 'civil_status' => $profile->civil_status,
+                'nationality' => $profile->nationality,
+                'occupation' => $profile->occupation,
+                'height' => $profile->height,
+                'weight' => $profile->weight,
                 'phone' => $profile->phone,
                 'purok' => $profile->purok,
                 'street_address' => $profile->street_address,

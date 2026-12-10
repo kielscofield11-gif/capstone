@@ -17,6 +17,7 @@ class PortalController extends Controller
 
         $stats = ['total' => 0, 'pending' => 0, 'approved' => 0, 'released' => 0, 'cancelled' => 0];
         $recentRequests = collect();
+        $readyForPickup = collect();
 
         if ($resident) {
             $counts = DocumentRequest::where('resident_id', $resident->id)
@@ -37,11 +38,29 @@ class PortalController extends Controller
                 ->latest()
                 ->take(5)
                 ->get();
+
+            // Released documents are waiting at the barangay hall — surface
+            // them first so clients know to bring ID + control number.
+            $readyForPickup = DocumentRequest::with('documentType')
+                ->where('resident_id', $resident->id)
+                ->where('status', 'released')
+                ->latest('released_date')
+                ->take(3)
+                ->get();
         }
 
         $announcements = Announcement::published()->take(3)->get();
-        $notifications = $user->notifications()->latest()->take(5)->get();
+        $notifications = $user->notifications()->latest()->take(6)->get();
+        $unreadNotificationCount = $user->unreadNotifications()->count();
 
-        return view('portal.dashboard', compact('resident', 'stats', 'recentRequests', 'announcements', 'notifications'));
+        return view('portal.dashboard', compact(
+            'resident',
+            'stats',
+            'recentRequests',
+            'readyForPickup',
+            'announcements',
+            'notifications',
+            'unreadNotificationCount',
+        ));
     }
 }

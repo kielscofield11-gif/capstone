@@ -46,12 +46,6 @@
                     Edit Resident
                 </a>
                 @endcan
-                @can('createAccount', $resident)
-                <a href="{{ route('residents.account.create', $resident) }}" class="inline-flex items-center justify-center gap-2 px-4 py-2 border border-brand-300 text-brand-800 rounded-lg text-sm font-medium hover:bg-brand-50 transition-colors">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
-                    Create Portal Account
-                </a>
-                @endcan
                 @can('delete', $resident)
                 <button type="button" onclick="openModal_deleteModal('{{ route('residents.destroy', $resident) }}')" class="inline-flex w-full items-center justify-center gap-2 px-4 py-2 border border-red-200 text-red-600 rounded-lg text-sm font-medium hover:bg-red-50 transition-colors">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
@@ -99,11 +93,7 @@
                 </div>
             @else
                 <p class="text-sm text-gray-500">No portal account yet.</p>
-                @can('createAccount', $resident)
-                    <a href="{{ route('residents.account.create', $resident) }}" class="mt-2 inline-flex items-center gap-1 text-sm text-brand-600 hover:text-brand-800 font-medium">Create account
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                    </a>
-                @endcan
+                <p class="mt-1 text-xs text-gray-400">Residents create their own accounts through self-registration. Once this resident registers, link and activate their account from User Management.</p>
             @endif
         </div>
     </div>

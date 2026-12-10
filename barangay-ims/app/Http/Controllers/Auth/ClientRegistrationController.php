@@ -38,7 +38,16 @@ class ClientRegistrationController extends Controller
             'suffix' => 'nullable|string|max:20',
             'gender' => 'required|in:male,female,other',
             'birth_date' => 'required|date|after_or_equal:1900-01-01|before_or_equal:today',
+            // Important identity/document fields — required so the secretary
+            // can verify the application against a resident record and so
+            // official documents (e.g. Barangay Clearance) print complete
+            // information instead of blanks.
+            'birthplace' => 'required|string|max:255',
             'civil_status' => 'required|in:single,married,widowed,separated',
+            'nationality' => 'required|string|max:100',
+            'occupation' => 'required|string|max:255',
+            'height' => 'required|string|max:20',
+            'weight' => 'required|string|max:20',
             'phone' => 'required|string|max:30',
             'purok' => 'required|string|max:255',
             'street_address' => 'required|string|max:255',
@@ -67,7 +76,12 @@ class ClientRegistrationController extends Controller
                     'suffix' => $validated['suffix'] ?? null,
                     'gender' => $validated['gender'],
                     'birth_date' => $validated['birth_date'],
+                    'birthplace' => $validated['birthplace'],
                     'civil_status' => $validated['civil_status'],
+                    'nationality' => $validated['nationality'],
+                    'occupation' => $validated['occupation'],
+                    'height' => $validated['height'],
+                    'weight' => $validated['weight'],
                     'phone' => $validated['phone'],
                     'purok' => $validated['purok'] ?? null,
                     'street_address' => $validated['street_address'] ?? null,

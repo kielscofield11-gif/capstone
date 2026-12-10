@@ -38,9 +38,9 @@
             @endif
         </form>
         <p class="text-xs text-gray-500 max-w-xs">
-            Residents can self-register for a pending account, or open
-            <strong>Create Portal Account</strong> on a resident's record to
-            create a linked, active account. This screen reviews and manages them.
+            Residents create their own accounts through self-registration.
+            This screen reviews those applications, links them to a resident
+            record, and activates or manages them.
         </p>
     </div>
 

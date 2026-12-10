@@ -51,8 +51,8 @@ class HouseholdController extends Controller
         $this->authorize('create', Household::class);
         $validated = $request->validate([
             'household_number' => 'required|string|max:50|unique:households',
-            'purok' => 'nullable|string|max:100',
-            'street_address' => 'nullable|string|max:255',
+            'purok' => 'required|string|max:100',
+            'street_address' => 'required|string|max:255',
         ]);
 
         $validated['created_by'] = Auth::id();
@@ -84,8 +84,8 @@ class HouseholdController extends Controller
         $this->authorize('update', $household);
         $validated = $request->validate([
             'household_number' => 'required|string|max:50|unique:households,household_number,' . $household->id,
-            'purok' => 'nullable|string|max:100',
-            'street_address' => 'nullable|string|max:255',
+            'purok' => 'required|string|max:100',
+            'street_address' => 'required|string|max:255',
             'is_active' => 'sometimes|boolean',
         ]);
 

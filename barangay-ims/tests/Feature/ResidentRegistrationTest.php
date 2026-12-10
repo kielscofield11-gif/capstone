@@ -22,7 +22,12 @@ class ResidentRegistrationTest extends TestCase
             'suffix' => null,
             'gender' => 'male',
             'birth_date' => '1990-05-10',
+            'birthplace' => 'Vigan City, Ilocos Sur',
             'civil_status' => 'single',
+            'nationality' => 'Filipino',
+            'occupation' => 'Teacher',
+            'height' => '168 cm',
+            'weight' => '62 kg',
             'phone' => '09171234567',
             'purok' => 'Purok 2',
             'street_address' => '123 Mabini St',
@@ -51,7 +56,12 @@ class ResidentRegistrationTest extends TestCase
             ->assertSee('name="suffix"', false)
             ->assertSee('name="gender"', false)
             ->assertSee('name="birth_date"', false)
+            ->assertSee('name="birthplace"', false)
             ->assertSee('name="civil_status"', false)
+            ->assertSee('name="nationality"', false)
+            ->assertSee('name="occupation"', false)
+            ->assertSee('name="height"', false)
+            ->assertSee('name="weight"', false)
             ->assertSee('name="phone"', false)
             ->assertSee('name="purok"', false)
             ->assertSee('name="street_address"', false)
@@ -79,7 +89,9 @@ class ResidentRegistrationTest extends TestCase
         $this->assertDatabaseHas('client_profiles', [
             'user_id' => $user->id,
             'first_name' => 'Juan', 'middle_name' => 'Santos', 'last_name' => 'Dela Cruz',
-            'gender' => 'male', 'birth_date' => '1990-05-10 00:00:00', 'civil_status' => 'single',
+            'gender' => 'male', 'birth_date' => '1990-05-10 00:00:00', 'birthplace' => 'Vigan City, Ilocos Sur',
+            'civil_status' => 'single', 'nationality' => 'Filipino', 'occupation' => 'Teacher',
+            'height' => '168 cm', 'weight' => '62 kg',
             'phone' => '09171234567', 'purok' => 'Purok 2', 'street_address' => '123 Mabini St',
         ]);
 
@@ -131,7 +143,8 @@ class ResidentRegistrationTest extends TestCase
     {
         $this->post('/portal/register', [])
             ->assertSessionHasErrors([
-                'first_name', 'last_name', 'gender', 'birth_date', 'civil_status',
+                'first_name', 'last_name', 'gender', 'birth_date', 'birthplace', 'civil_status',
+                'nationality', 'occupation', 'height', 'weight',
                 'phone', 'purok', 'street_address', 'email', 'password',
             ]);
 

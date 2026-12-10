@@ -1,6 +1,19 @@
 @extends('layouts.client')
 @section('title', 'New Request')
 
+@php
+    // Search-bar picker options; fee/days ride along so picking a document
+    // can update the fee summary without another request.
+    $documentTypeOptions = $documentTypes->map(fn ($type) => [
+        'value' => $type->id,
+        'label' => $type->name.' — ₱'.number_format($type->fee_amount, 2).($type->processing_days ? ' · ~'.$type->processing_days.' day(s)' : ''),
+        'fee' => $type->fee_amount,
+        'days' => $type->processing_days,
+    ])->values()->all();
+
+    $selectedType = collect($documentTypeOptions)->firstWhere('value', (int) old('document_type_id'));
+@endphp
+
 @section('content')
 <div class="max-w-2xl mx-auto space-y-5">
     <div>
@@ -21,16 +34,9 @@
             @csrf
 
             <div>
-                <label for="document_type_id" class="block text-sm font-medium text-gray-700 mb-1">Document Type <span class="text-red-500">*</span></label>
-                <select name="document_type_id" id="document_type_id" required class="w-full border rounded-lg px-3 py-2.5 text-sm border-gray-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 @error('document_type_id') border-red-400 ring-2 ring-red-200 @enderror">
-                    <option value="">— Select a document —</option>
-                    @foreach($documentTypes as $type)
-                        <option value="{{ $type->id }}" data-fee="{{ $type->fee_amount }}" data-days="{{ $type->processing_days }}" @selected(old('document_type_id') == $type->id)>
-                            {{ $type->name }} — ₱{{ number_format($type->fee_amount, 2) }}{{ $type->processing_days ? ' · ~' . $type->processing_days . ' day(s)' : '' }}
-                        </option>
-                    @endforeach
-                </select>
-                @error('document_type_id')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
+                <x-search-select name="document_type_id" label="Document Type" :required="true"
+                    :options="$documentTypeOptions" :value="old('document_type_id')"
+                    placeholder="Search document by name…" />
                 @if($documentTypes->isEmpty())
                     <p class="text-xs text-amber-600 mt-1">No document types are available right now. Please contact the barangay hall.</p>
                 @endif
@@ -63,24 +69,27 @@
 
 @push('scripts')
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        var select = document.getElementById('document_type_id');
+    // Picking a document in the search bar updates the fee summary, the
+    // same way the old <select> change handler did.
+    function updateFeeSummary(option) {
         var summary = document.getElementById('fee-summary');
         var feeValue = document.getElementById('fee-value');
+        var fee = option && option.fee !== undefined && option.fee !== null ? parseFloat(option.fee) : null;
 
-        function updateSummary() {
-            var option = select.options[select.selectedIndex];
-            var fee = option && option.dataset.fee ? parseFloat(option.dataset.fee) : null;
-            if (fee !== null && !isNaN(fee)) {
-                feeValue.textContent = '₱' + fee.toFixed(2);
-                summary.classList.remove('hidden');
-            } else {
-                summary.classList.add('hidden');
-            }
+        if (fee !== null && !isNaN(fee)) {
+            feeValue.textContent = '₱' + fee.toFixed(2);
+            summary.classList.remove('hidden');
+        } else {
+            summary.classList.add('hidden');
         }
+    }
 
-        select.addEventListener('change', updateSummary);
-        updateSummary();
+    document.addEventListener('search-select:change', function (event) {
+        if (event.detail.name !== 'document_type_id') return;
+        updateFeeSummary(event.detail.option);
     });
+
+    // Redisplayed form (validation error or old input): restore the summary.
+    updateFeeSummary(@json($selectedType));
 </script>
 @endpush

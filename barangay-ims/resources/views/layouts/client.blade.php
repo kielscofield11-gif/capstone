@@ -94,6 +94,13 @@
                         <div x-show="open" @click.outside="open = false" @keydown.escape.window="open = false"
                              class="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border border-gray-100 py-1 z-50"
                              x-cloak role="menu">
+                            <a href="{{ route('portal.requests.index') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50" role="menuitem">My Requests</a>
+                            <a href="{{ route('notifications.index') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50" role="menuitem">
+                                Notifications
+                                @if(auth()->user()->unreadNotifications()->count())
+                                    <span class="ml-auto min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-[10px] font-bold inline-flex items-center justify-center">{{ min(auth()->user()->unreadNotifications()->count(), 99) }}</span>
+                                @endif
+                            </a>
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
                                 <button type="submit" class="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50" role="menuitem">
@@ -110,6 +117,13 @@
                 {!! $navLink(['portal.requests.index', 'portal.requests.show', 'portal.requests.cancel'], 'portal.requests.index', 'My Requests') !!}
                 {!! $navLink('portal.requests.create', 'portal.requests.create', 'New Request') !!}
                 {!! $navLink('portal.announcements.*', 'portal.announcements.index', 'Announcements') !!}
+                @php $notifActive = request()->routeIs('notifications.*'); $unreadCount = auth()->user()->unreadNotifications()->count(); @endphp
+                <a href="{{ route('notifications.index') }}" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors {{ $notifActive ? 'bg-brand-800 text-white' : 'text-brand-100 hover:bg-brand-800 hover:text-white' }}" @if($notifActive) aria-current="page" @endif>
+                    Notifications
+                    @if($unreadCount)
+                        <span class="min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-[10px] font-bold inline-flex items-center justify-center" aria-label="{{ $unreadCount }} unread">{{ min($unreadCount, 99) }}</span>
+                    @endif
+                </a>
             </nav>
         </div>
     </header>

@@ -10,8 +10,22 @@ class NotificationController extends Controller
 {
     public function index(Request $request): View
     {
-        $notifications = $request->user()->notifications()->latest()->paginate(20);
-        return view('notifications.index', compact('notifications'));
+        $validated = $request->validate([
+            'filter' => 'nullable|in:all,unread',
+        ]);
+        $filter = $validated['filter'] ?? 'all';
+
+        $user = $request->user();
+        $unreadCount = $user->unreadNotifications()->count();
+        $totalCount = $user->notifications()->count();
+
+        $notifications = $user->notifications()
+            ->when($filter === 'unread', fn ($q) => $q->unread())
+            ->latest()
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('notifications.index', compact('notifications', 'filter', 'unreadCount', 'totalCount'));
     }
 
     public function read(Request $request, string $notification): RedirectResponse

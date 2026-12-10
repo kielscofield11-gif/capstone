@@ -3,6 +3,22 @@
 @section('title', 'New Blotter Record')
 @section('header', 'New Blotter Record')
 
+@php
+    // Search-bar picker options. The birth year / purok suffix tells apart
+    // residents who share the same name in the search results.
+    $residentOptions = $residents->map(function ($resident) {
+        $meta = collect([
+            $resident->birth_date ? 'b. '.$resident->birth_date->format('Y') : null,
+            $resident->purok,
+        ])->filter()->implode(' · ');
+
+        return [
+            'value' => $resident->id,
+            'label' => $meta ? "{$resident->full_name} — {$meta}" : $resident->full_name,
+        ];
+    })->values()->all();
+@endphp
+
 @section('content')
 <div class="bg-white rounded-xl shadow-sm border border-gray-100 max-w-2xl mx-auto">
     <form method="POST" action="{{ route('blotters.store') }}" class="p-6 md:p-8 space-y-6">
@@ -14,8 +30,12 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <x-input-field name="complainant_id" label="Complainant" type="select" :required="true" value="{{ old('complainant_id') }}" :options="['' => 'Select Resident'] + $residents->pluck('full_name', 'id')->toArray()" />
-            <x-input-field name="respondent_id" label="Respondent" type="select" :required="true" value="{{ old('respondent_id') }}" :options="['' => 'Select Resident'] + $residents->pluck('full_name', 'id')->toArray()" />
+            <x-search-select name="complainant_id" label="Complainant" :required="true"
+                :options="$residentOptions" :value="old('complainant_id')"
+                placeholder="Search complainant by name…" />
+            <x-search-select name="respondent_id" label="Respondent" :required="true"
+                :options="$residentOptions" :value="old('respondent_id')"
+                placeholder="Search respondent by name…" />
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -26,7 +46,7 @@
         <x-input-field name="details" label="Details" type="textarea" :required="true" placeholder="Describe the incident..." value="{{ old('details') }}" />
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <x-input-field name="status" label="Status" type="select" value="{{ old('status', 'pending') }}" :options="['pending' => 'Pending', 'hearing' => 'Hearing']" />
+            <x-input-field name="status" label="Status" type="select" :required="true" value="{{ old('status', 'pending') }}" :options="['pending' => 'Pending', 'hearing' => 'Hearing']" />
             <x-input-field name="hearing_date" label="Hearing Date" type="date" value="{{ old('hearing_date') }}" />
         </div>
 

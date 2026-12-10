@@ -68,7 +68,7 @@ class DocumentController extends Controller
     public function create()
     {
         $this->authorize('create', DocumentRequest::class);
-        $residents = Resident::select('id', 'first_name', 'middle_name', 'last_name', 'suffix')->orderBy('last_name')->orderBy('first_name')->limit(2000)->get();
+        $residents = Resident::select('id', 'first_name', 'middle_name', 'last_name', 'suffix', 'birth_date', 'purok')->orderBy('last_name')->orderBy('first_name')->limit(2000)->get();
         $documentTypes = DocumentType::where('is_active', true)->get();
         return view('documents.create', compact('residents', 'documentTypes'));
     }

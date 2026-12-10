@@ -83,7 +83,12 @@ class ClientPortalTest extends TestCase
             'last_name' => 'Dela Cruz',
             'gender' => 'male',
             'birth_date' => '1990-05-10',
+            'birthplace' => 'Vigan City, Ilocos Sur',
             'civil_status' => 'single',
+            'nationality' => 'Filipino',
+            'occupation' => 'Teacher',
+            'height' => '168 cm',
+            'weight' => '62 kg',
             'phone' => '09171234567',
             'purok' => 'Purok 2',
             'street_address' => '123 Mabini St',
@@ -179,6 +184,12 @@ class ClientPortalTest extends TestCase
         $resident = Resident::where('last_name', 'CreatedFromApp')->first();
         $this->assertNotNull($resident);
         $this->assertSame($resident->id, $user->fresh()->resident_id);
+        // Required application fields carry through to the resident record.
+        $this->assertSame('Vigan City, Ilocos Sur', $resident->birthplace);
+        $this->assertSame('Filipino', $resident->nationality);
+        $this->assertSame('Teacher', $resident->occupation);
+        $this->assertSame('168 cm', $resident->height);
+        $this->assertSame('62 kg', $resident->weight);
     }
 
     public function test_double_linking_a_resident_is_rejected(): void
