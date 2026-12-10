@@ -45,9 +45,10 @@ Route::get('/', function () {
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [LoginController::class, 'login']);
-    // Residents create their own accounts here. There is deliberately no
-    // staff-side account creation: the barangay secretary only reviews,
-    // links, and activates the accounts residents register themselves.
+    // Residents can create their own accounts here (pending until a secretary
+    // links and activates them). The secretary can also create a linked,
+    // active account directly from a resident record — see residents.account
+    // below. There is still no generic staff-side user creation (/users).
     Route::get('/portal/register', [ClientRegistrationController::class, 'create'])->name('portal.register');
     Route::post('/portal/register', [ClientRegistrationController::class, 'store'])->name('portal.register.store');
 });
@@ -121,8 +122,10 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::patch('/users/{user}/link-resident', [UserController::class, 'linkResident'])->name('users.link-resident');
         Route::delete('/users/{user}/link-resident', [UserController::class, 'unlinkResident'])->name('users.unlink-resident');
         Route::post('/users/{user}/resident-from-application', [UserController::class, 'createResidentFromApplication'])->name('users.resident-from-application');
-        // Account creation is resident-driven (portal.register), so the secretary
-        // can manage accounts but never mint them from here.
+        // Create a portal login for an existing resident. Only reachable from
+        // that resident's record, and only while they have no account yet.
+        Route::get('/residents/{resident}/account/create', [ResidentController::class, 'createAccount'])->name('residents.account.create');
+        Route::post('/residents/{resident}/account', [ResidentController::class, 'storeAccount'])->name('residents.account.store');
         Route::resource('users', UserController::class)->except(['show', 'create', 'store']);
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
         Route::resource('document-templates', DocumentTemplateController::class)->except(['show', 'destroy']);

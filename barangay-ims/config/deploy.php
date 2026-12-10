@@ -19,4 +19,10 @@ return [
     // example cron-job.org) at it every minute. Leave SCHEDULER_TOKEN empty to
     // keep the endpoint permanently disabled.
     'scheduler_token' => env('SCHEDULER_TOKEN'),
+
+    // First-request auto-setup for hosts without CLI (Wasmer Edge): when
+    // true, EnsureDatabaseBootstrapped runs pending migrations and seeds the
+    // initial accounts only if no user exists yet. Set true for the first
+    // Wasmer deploy, then false once you can sign in. Leave false elsewhere.
+    'auto_setup' => env('AUTO_SETUP', false),
 ];

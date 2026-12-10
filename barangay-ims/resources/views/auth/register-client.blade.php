@@ -72,8 +72,8 @@
                     </div>
                 </fieldset>
 
-                <button type="submit" data-loading-text="Submitting..." class="w-full bg-brand-800 text-white py-2.5 rounded-xl font-medium hover:bg-brand-900 focus:ring-4 focus:ring-brand-200 transition-all duration-150">
-                    Submit Application
+                <button type="submit" data-loading-text="Creating..." class="w-full bg-brand-800 text-white py-2.5 rounded-xl font-medium hover:bg-brand-900 focus:ring-4 focus:ring-brand-200 transition-all duration-150">
+                    Create Account
                 </button>
 
                 <p class="mt-4 text-xs text-center text-gray-500">Your account stays inactive until the barangay verifies your identity. You will not be able to sign in until then.</p>

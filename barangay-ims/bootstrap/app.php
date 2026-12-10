@@ -26,6 +26,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // view echoes it via old().
         $middleware->web(append: [
             \App\Http\Middleware\SanitizeOldInput::class,
+            // No-CLI hosts (Wasmer Edge): applies migrations + one-time
+            // seeding on first request when AUTO_SETUP=true. No-op otherwise.
+            \App\Http\Middleware\EnsureDatabaseBootstrapped::class,
         ]);
 
         $middleware->redirectGuestsTo('/login');

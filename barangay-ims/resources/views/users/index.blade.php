@@ -38,8 +38,9 @@
             @endif
         </form>
         <p class="text-xs text-gray-500 max-w-xs">
-            Residents create their own accounts through public self-registration.
-            This screen reviews and approves them; accounts are not created here.
+            Residents can self-register for a pending account, or open
+            <strong>Create Portal Account</strong> on a resident's record to
+            create a linked, active account. This screen reviews and manages them.
         </p>
     </div>
 

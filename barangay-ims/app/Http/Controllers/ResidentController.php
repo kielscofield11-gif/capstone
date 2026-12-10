@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Household;
 use App\Models\Resident;
 use App\Models\User;
+use App\Notifications\ClientAccountApprovedNotification;
+use App\Support\PasswordPolicy;
 use App\Traits\LogsAudit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class ResidentController extends Controller
@@ -139,7 +142,7 @@ class ResidentController extends Controller
     public function show(Resident $resident)
     {
         $this->authorize('view', $resident);
-        $resident->load(['household.residents', 'complaints' => function ($q) {
+        $resident->load(['account', 'household.residents', 'complaints' => function ($q) {
             $q->latest();
         }, 'responses' => function ($q) {
             $q->latest();
@@ -148,6 +151,67 @@ class ResidentController extends Controller
         }, 'documentRequests.documentType']);
 
         return view('residents.show', compact('resident'));
+    }
+
+    /**
+     * Form for the secretary to create a portal (client) login for this
+     * resident. Shown from the resident record so the resident is already
+     * verified — unlike the public self-registration flow, the account is
+     * linked and active immediately.
+     */
+    public function createAccount(Resident $resident)
+    {
+        $this->authorize('createAccount', $resident);
+
+        return view('residents.account-create', compact('resident'));
+    }
+
+    public function storeAccount(Request $request, Resident $resident)
+    {
+        $this->authorize('createAccount', $resident);
+
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
+            'password' => ['required', 'string', 'confirmed', PasswordPolicy::rule()],
+        ]);
+
+        // users.resident_id is unique, but check first so a double submit
+        // gets a friendly message instead of a database error.
+        if (User::where('resident_id', $resident->id)->exists()) {
+            return back()->with('error', 'This resident already has a portal account.');
+        }
+
+        try {
+            $user = DB::transaction(function () use ($validated, $resident) {
+                return User::create([
+                    'name' => trim($resident->first_name.' '.$resident->last_name),
+                    'email' => $validated['email'],
+                    'password' => $validated['password'],
+                    'role' => User::ROLE_CLIENT,
+                    'is_active' => true,
+                    'resident_id' => $resident->id,
+                ]);
+            });
+        } catch (\Illuminate\Database\QueryException $e) {
+            if ($e->getCode() === '23000' || str_contains(strtolower($e->getMessage()), 'unique')) {
+                return back()->withInput()->withErrors([
+                    'email' => 'This email address is already registered, or this resident already has an account.',
+                ]);
+            }
+
+            throw $e;
+        }
+
+        $this->auditCreated($user, "Created resident portal account {$user->email} for {$resident->full_name}");
+
+        try {
+            $user->notify(new ClientAccountApprovedNotification());
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return redirect()->route('residents.show', $resident)
+            ->with('success', "Portal account created for {$resident->full_name}. They can now sign in with {$user->email}.");
     }
 
     public function edit(Resident $resident)

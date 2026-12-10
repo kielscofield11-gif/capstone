@@ -1,0 +1,20 @@
+# Secrets and local-only files must never be packaged into the Wasmer image.
+# Production values belong in the Wasmer dashboard (App -> Settings ->
+# Environment Variables), not in the deployed filesystem.
+.env
+.env.production
+.env.local-dev.bak
+.env.backup*
+.git
+.phpunit.result.cache
+tests
+# Temporary token-guarded setup runner: never ship it in the web root.
+# The source copy lives in deploy/infinityfree-setup.php; Wasmer Edge uses
+# AUTO_SETUP instead (see README, "Shared hosts without CLI").
+public/setup.php
+# On Wasmer, public/storage is the persistent volume mount (app.yaml) —
+# do not package the local storage:link junction.
+public/storage
+# Local development database and logs.
+database/database.sqlite
+storage/logs/laravel.log

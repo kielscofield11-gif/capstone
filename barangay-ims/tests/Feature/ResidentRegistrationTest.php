@@ -59,7 +59,7 @@ class ResidentRegistrationTest extends TestCase
             ->assertSee('name="password"', false)
             ->assertSee('name="password_confirmation"', false)
             ->assertSee('name="_token"', false)
-            ->assertSee('Submit Application')
+            ->assertSee('Create Account')
             ->assertSee('at least 10 characters', false);
     }
 

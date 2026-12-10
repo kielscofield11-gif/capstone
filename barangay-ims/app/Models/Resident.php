@@ -72,6 +72,15 @@ class Resident extends Model
         return $this->belongsTo(Household::class);
     }
 
+    /**
+     * The portal (client) account linked to this resident, if any. A resident
+     * has at most one account; the users.resident_id column is unique.
+     */
+    public function account()
+    {
+        return $this->hasOne(User::class, 'resident_id');
+    }
+
     public function complaints()
     {
         return $this->hasMany(Blotter::class, 'complainant_id');

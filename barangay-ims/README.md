@@ -155,7 +155,15 @@ working after `config:cache`.
    Add `&seed=1` on the first run to create the initial accounts. **Delete
    `setup.php` from the web root immediately after use** — it can reset the
    seeded account passwords. The file is deliberately not tracked in `public/`.
-2. **Scheduler without cron:** set `SCHEDULER_TOKEN` and point an external
+2. **Auto-setup (Wasmer Edge):** set `AUTO_SETUP=true` (plus both
+   `SEED_*_PASSWORD` values) in the dashboard environment and redeploy.
+   The first web request then runs pending migrations and seeds the initial
+   secretary/captain accounts — but only while no user exists yet, so later
+   deploys never reset passwords. Set `AUTO_SETUP=false` after the first
+   successful sign-in. (Skipping both this and `setup.php` leaves an empty
+   database: the login page loads, but signing in 500s on the missing
+   `users` table.)
+3. **Scheduler without cron:** set `SCHEDULER_TOKEN` and point an external
    cron service (e.g. cron-job.org) at
    `https://<your-host>/scheduler/run?token=<SCHEDULER_TOKEN>` every minute so
    `reminders:generate` runs. Leave `SCHEDULER_TOKEN` empty to keep the
