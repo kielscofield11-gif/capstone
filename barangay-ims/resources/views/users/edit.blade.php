@@ -15,7 +15,7 @@
             <x-input-field name="role" label="Role" type="select" :required="true" value="{{ old('role', $user->role) }}" :options="['secretary' => 'Secretary', 'captain' => 'Barangay Captain', 'client' => 'Client (Resident)']" />
             @if($user->isClient() && ! $user->resident_id)
                 <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
-                    This client account is <strong>not linked to a resident record</strong> yet. It cannot be activated until a resident is linked below.
+                    This client account is <strong>not linked to a resident record</strong> yet. It cannot be activated with the toggle above until a resident is linked below — or use <strong>Verify application &amp; activate account</strong> below to do both in one step.
                 </div>
             @endif
             <div class="flex items-center gap-3">
@@ -71,15 +71,28 @@
                             <a href="{{ route('residents.show', $user->resident) }}" class="text-xs text-emerald-700 hover:underline">View resident record →</a>
                         </div>
                         @if(! $user->is_active)
-                            <form method="POST" action="{{ route('users.unlink-resident', $user) }}" onsubmit="return confirm('Unlink the resident record from this account?');">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="text-xs font-medium text-red-600 hover:underline">Unlink</button>
-                            </form>
+                            <div class="flex flex-col items-end gap-1.5">
+                                <form method="POST" action="{{ route('users.verify-activate', $user) }}" onsubmit="return confirm('Activate this client account? The resident can then sign in to the portal.');">
+                                    @csrf
+                                    <button type="submit" class="px-3 py-1.5 text-xs font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700">Activate account</button>
+                                </form>
+                                <form method="POST" action="{{ route('users.unlink-resident', $user) }}" onsubmit="return confirm('Unlink the resident record from this account?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="text-xs font-medium text-red-600 hover:underline">Unlink</button>
+                                </form>
+                            </div>
                         @endif
                     </div>
                 @else
-                    <div id="resident-link-widget" class="space-y-3">
+                    @if($profile && ! $user->is_active)
+                        <form method="POST" action="{{ route('users.verify-activate', $user) }}" class="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3" onsubmit="return confirm('Create the resident record from this application, link it to the account, and activate it? The resident can then sign in.');">
+                            @csrf
+                            <button type="submit" class="w-full px-4 py-2.5 text-sm font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700">Verify application &amp; activate account</button>
+                            <p class="mt-2 text-xs text-emerald-800">One step: creates the resident record from the application above, links it, and activates the account so the resident can sign in.</p>
+                        </form>
+                    @endif
+                    <div id="resident-link-widget" class="space-y-3{{ $profile && ! $user->is_active ? ' mt-4' : '' }}">
                         <div class="relative">
                             <label for="resident-search" class="sr-only">Search resident</label>
                             <input type="text" id="resident-search" autocomplete="off" placeholder="Search residents by first or last name…" class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500">

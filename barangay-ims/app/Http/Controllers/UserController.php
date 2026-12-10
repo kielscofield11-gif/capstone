@@ -246,6 +246,101 @@ class UserController extends Controller
     }
 
     /**
+     * One-step verification for the secretary: if the client has no linked
+     * resident record yet, create one from their application and link it,
+     * then activate the account so they can sign in. This replaces the
+     * confusing two-form sequence (create/link below, then toggle Active
+     * above) that made activation look broken when the link step was missed.
+     */
+    public function verifyAndActivate(Request $request, User $user)
+    {
+        $this->authorize('update', $user);
+
+        if (! $user->isClient()) {
+            return back()->with('error', 'Only client accounts can be verified and activated here.');
+        }
+
+        if ($user->is_active) {
+            return back()->with('error', 'This client account is already active.');
+        }
+
+        $result = DB::transaction(function () use ($user, $request) {
+            $locked = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->is_active) {
+                return 'already_active';
+            }
+
+            $before = $this->auditSnapshot($locked);
+            $createdResident = false;
+
+            if (! $locked->resident_id) {
+                $profile = $locked->clientProfile()->first();
+
+                if (! $profile) {
+                    return 'no_profile';
+                }
+
+                $resident = $this->createResidentFromProfile($locked, $profile, $request->user()->id);
+                $locked->update(['resident_id' => $resident->id]);
+                $createdResident = true;
+            }
+
+            $locked->update(['is_active' => true]);
+            $this->auditUpdated($locked, $before, "Verified and activated client account {$locked->email}", 'activated');
+
+            return $createdResident ? 'created_and_activated' : 'activated';
+        });
+
+        if ($result === 'no_profile') {
+            return back()->with('error', 'No application on file for this account. Link an existing resident record before activating it.');
+        }
+
+        if ($result === 'already_active') {
+            return back()->with('error', 'This client account is already active.');
+        }
+
+        try {
+            $user->fresh()->notify(new ClientAccountApprovedNotification());
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return back()->with('success', $result === 'created_and_activated'
+            ? 'Resident record created from the application, linked, and account activated.'
+            : 'Client account activated.');
+    }
+
+    private function createResidentFromProfile(User $user, ClientProfile $profile, int $actorId): Resident
+    {
+        $resident = Resident::create([
+            'first_name' => $profile->first_name,
+            'middle_name' => $profile->middle_name,
+            'last_name' => $profile->last_name,
+            'suffix' => $profile->suffix,
+            'gender' => $profile->gender,
+            'birth_date' => $profile->birth_date,
+            // Required application fields carry through so the created
+            // resident record is complete (null-safe for applications
+            // submitted before these fields were required).
+            'birthplace' => $profile->birthplace,
+            'civil_status' => $profile->civil_status,
+            'nationality' => $profile->nationality,
+            'occupation' => $profile->occupation,
+            'height' => $profile->height,
+            'weight' => $profile->weight,
+            'phone' => $profile->phone,
+            'purok' => $profile->purok,
+            'street_address' => $profile->street_address,
+            'created_by' => $actorId,
+        ]);
+
+        $this->auditCreated($resident, "Created resident record {$resident->full_name} from client application {$user->email}");
+
+        return $resident;
+    }
+
+    /**
      * Create a resident record from the client's application and link it to
      * their account. Used when no existing resident record matches.
      */
@@ -283,30 +378,9 @@ class UserController extends Controller
                 return null;
             }
 
-            $resident = Resident::create([
-                'first_name' => $profile->first_name,
-                'middle_name' => $profile->middle_name,
-                'last_name' => $profile->last_name,
-                'suffix' => $profile->suffix,
-                'gender' => $profile->gender,
-                'birth_date' => $profile->birth_date,
-                // Required application fields carry through so the created
-                // resident record is complete (null-safe for applications
-                // submitted before these fields were required).
-                'birthplace' => $profile->birthplace,
-                'civil_status' => $profile->civil_status,
-                'nationality' => $profile->nationality,
-                'occupation' => $profile->occupation,
-                'height' => $profile->height,
-                'weight' => $profile->weight,
-                'phone' => $profile->phone,
-                'purok' => $profile->purok,
-                'street_address' => $profile->street_address,
-                'created_by' => $request->user()->id,
-            ]);
+            $resident = $this->createResidentFromProfile($locked, $profile, $request->user()->id);
 
             $locked->update(['resident_id' => $resident->id]);
-            $this->auditCreated($resident, "Created resident record {$resident->full_name} from client application {$locked->email}");
 
             return $resident;
         });

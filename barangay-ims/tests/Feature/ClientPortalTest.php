@@ -192,6 +192,79 @@ class ClientPortalTest extends TestCase
         $this->assertSame('62 kg', $resident->weight);
     }
 
+    public function test_secretary_can_verify_and_activate_client_from_application_in_one_step(): void
+    {
+        $secretary = $this->secretary();
+        $this->post('/portal/register', $this->clientRegistrationPayload(['last_name' => 'OneStep']));
+        $user = User::where('role', User::ROLE_CLIENT)->firstOrFail();
+        $this->assertFalse((bool) $user->is_active);
+        $this->assertNull($user->resident_id);
+
+        $response = $this->actingAs($secretary)->post(route('users.verify-activate', $user));
+        $response->assertRedirect()->assertSessionHas('success');
+
+        // Resident created from the application, linked, and account activated.
+        $resident = Resident::where('last_name', 'OneStep')->firstOrFail();
+        $this->assertSame('Vigan City, Ilocos Sur', $resident->birthplace);
+        $this->assertSame('Teacher', $resident->occupation);
+        $this->assertSame($resident->id, $user->fresh()->resident_id);
+        $this->assertTrue((bool) $user->fresh()->is_active);
+        $this->assertGreaterThanOrEqual(1, $user->fresh()->notifications()->count());
+
+        auth()->logout();
+        $this->post('/login', ['email' => $user->email, 'password' => 'Password123!'])
+            ->assertRedirect(route('portal.dashboard'));
+    }
+
+    public function test_secretary_can_activate_already_linked_client_without_creating_a_resident(): void
+    {
+        $secretary = $this->secretary();
+        $resident = $this->resident('AlreadyLinked');
+        $user = $this->client($resident, active: false);
+
+        $this->actingAs($secretary)->post(route('users.verify-activate', $user))
+            ->assertRedirect()->assertSessionHas('success');
+
+        $this->assertTrue((bool) $user->fresh()->is_active);
+        $this->assertSame($resident->id, $user->fresh()->resident_id);
+        $this->assertSame(1, Resident::count());
+    }
+
+    public function test_verify_and_activate_guards(): void
+    {
+        $secretary = $this->secretary();
+        $captain = User::create([
+            'name' => 'Captain User', 'email' => 'captain'.uniqid().'@example.com',
+            'password' => bcrypt('Password123!'), 'role' => 'captain', 'is_active' => true,
+        ]);
+
+        // Secretary-only: captain and clients cannot verify/activate accounts.
+        $pending = $this->client(null, active: false);
+        $this->actingAs($captain)->post(route('users.verify-activate', $pending))->assertForbidden();
+        // An inactive client is bounced to login by the active-account guard;
+        // an active client gets a 403 from the secretary-only route group.
+        $this->actingAs($pending)->post(route('users.verify-activate', $pending))->assertRedirect(route('login'));
+        $this->actingAs($this->client(null, active: true))->post(route('users.verify-activate', $pending))->assertForbidden();
+
+        // No linked resident and no application on file: cannot activate.
+        $this->actingAs($secretary)->post(route('users.verify-activate', $pending))
+            ->assertSessionHas('error');
+        $this->assertFalse((bool) $pending->fresh()->is_active);
+        $this->assertNull($pending->fresh()->resident_id);
+
+        // Already active: no-op error, and no duplicate resident is created.
+        $active = $this->client($this->resident('ActiveOne'), active: true);
+        $this->actingAs($secretary)->post(route('users.verify-activate', $active))
+            ->assertSessionHas('error');
+        $this->assertTrue((bool) $active->fresh()->is_active);
+        $this->assertSame(1, Resident::count());
+
+        // Staff accounts are not client verifications.
+        $otherSecretary = $this->secretary();
+        $this->actingAs($secretary)->post(route('users.verify-activate', $otherSecretary))
+            ->assertSessionHas('error');
+    }
+
     public function test_double_linking_a_resident_is_rejected(): void
     {
         $secretary = $this->secretary();

@@ -119,6 +119,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::middleware('role:secretary')->group(function () {
         Route::get('/users-residents-search', [UserController::class, 'searchResidents'])->name('users.residents.search');
         Route::patch('/users/{user}/link-resident', [UserController::class, 'linkResident'])->name('users.link-resident');
+        Route::post('/users/{user}/verify-activate', [UserController::class, 'verifyAndActivate'])->name('users.verify-activate');
         Route::delete('/users/{user}/link-resident', [UserController::class, 'unlinkResident'])->name('users.unlink-resident');
         Route::post('/users/{user}/resident-from-application', [UserController::class, 'createResidentFromApplication'])->name('users.resident-from-application');
         Route::resource('users', UserController::class)->except(['show', 'create', 'store']);
